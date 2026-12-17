@@ -139,18 +139,19 @@ html[data-locked] body {
   overflow: hidden;
 }
 
-/* Teclado aberto: o diálogo ocupa exatamente a área visível acima dele, com cabeçalho no topo
-   e botões no rodapé. Posicionado pelo topo porque no iOS o rodapé da página fica atrás do
-   teclado. */
+/* Teclado aberto: o diálogo vai do topo da área visível até o fim da tela (o fundo continua
+   atrás do teclado, então a página não aparece enquanto ele sobe ou desce) e o conteúdo cabe
+   na área visível, com cabeçalho no topo e botões logo acima do teclado. */
 html[data-kb] dialog.sheet {
   top: var(--vvt);
-  bottom: auto;
-  height: var(--vvh);
-  max-height: var(--vvh);
+  bottom: 0;
+  height: auto;
+  max-height: none;
   margin-block: 0;
+  border-radius: 0;
 }
 
 html[data-kb] dialog.sheet > div {
-  height: 100%;
-  max-height: 100%;
+  height: var(--vvh);
+  max-height: var(--vvh);
 }
