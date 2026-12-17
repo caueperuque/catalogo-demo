@@ -329,7 +329,7 @@ export const Painel = () => {
             </div>
           )}
 
-          <div className="overflow-y-auto overscroll-contain p-5">
+          <div data-sheet-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">
             {target && (
               <ProductForm
                 key={target.session}

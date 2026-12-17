@@ -76,97 +76,103 @@ export const BagSheet = ({ dialogRef, lines, onClosed }: BagSheetProps) => {
             )}
           </div>
         ) : (
-          <div className="overflow-y-auto overscroll-contain px-5 pb-5">
-            <ul className="divide-y divide-line">
-              {lines.map(({ product, color, size, quantity, total }) => {
-                const line = { productId: product.id, color, size };
-                const colorHex = product.colors.find(({ name: colorName }) => colorName === color)?.hex;
-                return (
-                  <li key={`${product.id}-${color}-${size}`} className="flex items-center gap-3 py-4">
-                    <div className="size-16 shrink-0 overflow-hidden rounded-xl bg-media">
-                      <ProductMedia product={product} colorHex={colorHex} />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[15px] font-medium">{product.name}</p>
-                      <p className="mt-0.5 text-[13px] text-ink-soft">
-                        {color} · Tam. {size}
-                      </p>
-                      <p className="mt-0.5 text-[15px] tabular-nums">{formatPrice(total)}</p>
-                    </div>
-                    <div className="flex shrink-0 items-center rounded-full bg-surface">
-                      <button
-                        type="button"
-                        onClick={() => setLineQuantity(line, quantity - 1)}
-                        aria-label={`Tirar um ${product.name}`}
-                        className={stepClass}
-                      >
-                        <Minus className="size-[18px]" aria-hidden="true" />
-                      </button>
-                      <span className="min-w-5 text-center text-[15px] font-semibold tabular-nums">{quantity}</span>
-                      <button
-                        type="button"
-                        onClick={() => setLineQuantity(line, quantity + 1)}
-                        aria-label={`Adicionar mais um ${product.name}`}
-                        className={stepClass}
-                      >
-                        <Plus className="size-[18px]" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+          <>
+            <div data-sheet-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4">
+              <ul className="divide-y divide-line">
+                {lines.map(({ product, color, size, quantity, total }) => {
+                  const line = { productId: product.id, color, size };
+                  const colorHex = product.colors.find(({ name: colorName }) => colorName === color)?.hex;
+                  return (
+                    <li key={`${product.id}-${color}-${size}`} className="flex items-center gap-3 py-4">
+                      <div className="size-16 shrink-0 overflow-hidden rounded-xl bg-media">
+                        <ProductMedia product={product} colorHex={colorHex} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[15px] font-medium">{product.name}</p>
+                        <p className="mt-0.5 text-[13px] text-ink-soft">
+                          {color} · Tam. {size}
+                        </p>
+                        <p className="mt-0.5 text-[15px] tabular-nums">{formatPrice(total)}</p>
+                      </div>
+                      <div className="flex shrink-0 items-center rounded-full bg-surface">
+                        <button
+                          type="button"
+                          onClick={() => setLineQuantity(line, quantity - 1)}
+                          aria-label={`Tirar um ${product.name}`}
+                          className={stepClass}
+                        >
+                          <Minus className="size-[18px]" aria-hidden="true" />
+                        </button>
+                        <span className="min-w-5 text-center text-[15px] font-semibold tabular-nums">{quantity}</span>
+                        <button
+                          type="button"
+                          onClick={() => setLineQuantity(line, quantity + 1)}
+                          aria-label={`Adicionar mais um ${product.name}`}
+                          className={stepClass}
+                        >
+                          <Plus className="size-[18px]" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
 
-            <label className="mt-2 block text-[15px] font-medium">
-              Seu nome
-              <input
-                type="text"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder="Como podemos te chamar"
-                autoComplete="given-name"
-                className={fieldClass}
-              />
-            </label>
+              <label className="mt-2 block text-[15px] font-medium">
+                Seu nome
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="Como podemos te chamar"
+                  autoComplete="given-name"
+                  className={fieldClass}
+                />
+              </label>
 
-            <label className="mt-4 block text-[15px] font-medium">
-              Observações
-              <textarea
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-                placeholder="Retirada na loja, entrega, presente"
-                rows={2}
-                className={`${fieldClass} resize-none`}
-              />
-            </label>
+              <label className="mt-4 block text-[15px] font-medium">
+                Observações
+                <textarea
+                  value={notes}
+                  onChange={(event) => setNotes(event.target.value)}
+                  placeholder="Retirada na loja, entrega, presente"
+                  rows={2}
+                  className={`${fieldClass} resize-none`}
+                />
+              </label>
 
-            <div className="mt-6 flex items-baseline justify-between border-t border-line pt-4">
-              <span className="text-[17px] font-medium">Total estimado</span>
-              <span className="text-2xl font-semibold tracking-tight tabular-nums">
-                {formatPrice(getInquiryTotal(lines))}
-              </span>
+              <p className="mt-5 text-center text-[13px] text-ink-soft">
+                A mensagem abre pronta no WhatsApp da loja, que confirma a disponibilidade e combina o pagamento.
+              </p>
+
+              <button
+                type="button"
+                onClick={handleClear}
+                className="mx-auto mt-2 flex h-11 cursor-pointer items-center px-4 text-[15px] font-medium text-ink-soft underline-offset-4 hover:text-ink hover:underline"
+              >
+                Esvaziar sacola
+              </button>
             </div>
 
-            <a
-              href={inquiryUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-4 flex h-14 items-center justify-center rounded-full bg-accent px-6 text-center text-[17px] font-semibold text-accent-ink transition-opacity hover:opacity-90"
-            >
-              Consultar pelo WhatsApp
-            </a>
-            <p className="mt-3 text-center text-[13px] text-ink-soft">
-              A mensagem abre pronta no WhatsApp da loja, que confirma a disponibilidade e combina o pagamento.
-            </p>
+            {/* Fora da área rolável: total e botão de consultar sempre à vista, também com o teclado aberto. */}
+            <div className="border-t border-line px-5 pt-3 pb-4">
+              <div className="flex items-baseline justify-between">
+                <span className="text-[17px] font-medium">Total estimado</span>
+                <span className="text-xl font-semibold tracking-tight tabular-nums">
+                  {formatPrice(getInquiryTotal(lines))}
+                </span>
+              </div>
 
-            <button
-              type="button"
-              onClick={handleClear}
-              className="mx-auto mt-2 flex h-11 cursor-pointer items-center px-4 text-[15px] font-medium text-ink-soft underline-offset-4 hover:text-ink hover:underline"
-            >
-              Esvaziar sacola
-            </button>
-          </div>
+              <a
+                href={inquiryUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-3 flex h-14 items-center justify-center rounded-full bg-accent px-6 text-center text-[17px] font-semibold text-accent-ink transition-opacity hover:opacity-90"
+              >
+                Consultar pelo WhatsApp
+              </a>
+            </div>
+          </>
         )}
       </div>
     </dialog>

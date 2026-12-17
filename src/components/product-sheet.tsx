@@ -56,7 +56,7 @@ export const ProductSheet = ({ product, onClose, onOpenBag }: ProductSheetProps)
         </button>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-5 sm:p-7">
+      <div data-sheet-scroll className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-5 sm:p-7">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 id={`${formId}-title`} className="text-2xl font-semibold tracking-tight">

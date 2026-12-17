@@ -54,6 +54,8 @@ html {
   scroll-padding-top: 5rem;
   /* Sem o efeito elástico no topo e no fim da página, que arrastava o cabeçalho junto. */
   overscroll-behavior-y: none;
+  /* Reserva o espaço da barra de rolagem: a página não pula ao travar a rolagem atrás de um diálogo. */
+  scrollbar-gutter: stable;
   background: var(--page);
 }
 
@@ -129,14 +131,26 @@ body {
   }
 }
 
-/* Teclado do celular aberto (ver keyboard-inset.tsx): o diálogo sobe para cima do teclado e
-   cabe na área visível, para o cabeçalho e os botões continuarem ao alcance. */
+/* Diálogos no celular (ver sheet-guard.tsx). */
+
+/* Com um diálogo aberto, a página de trás não rola. */
+html[data-locked],
+html[data-locked] body {
+  overflow: hidden;
+}
+
+/* Teclado aberto: o diálogo ocupa exatamente a área visível acima dele, com cabeçalho no topo
+   e botões no rodapé. Posicionado pelo topo porque no iOS o rodapé da página fica atrás do
+   teclado. */
 html[data-kb] dialog.sheet {
-  bottom: var(--kb);
+  top: var(--vvt);
+  bottom: auto;
+  height: var(--vvh);
   max-height: var(--vvh);
-  border-radius: 0;
+  margin-block: 0;
 }
 
 html[data-kb] dialog.sheet > div {
-  max-height: var(--vvh);
+  height: 100%;
+  max-height: 100%;
 }
