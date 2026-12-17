@@ -197,7 +197,7 @@ export const ProductForm = ({ product, onDone }: ProductFormProps) => {
                 <input
                   type="color"
                   aria-label={`Tom da cor ${index + 1}`}
-                  className="size-11 shrink-0 cursor-pointer rounded-full border border-line bg-page p-1"
+                  className="color-dot size-11 shrink-0 cursor-pointer rounded-full"
                   {...register(`colors.${index}.hex`)}
                 />
                 <input

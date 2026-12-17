@@ -78,6 +78,29 @@ body {
   display: none;
 }
 
+/* Seletor de cor do painel: o navegador desenha a amostra retangular; aqui ela vira um círculo. */
+.color-dot {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.color-dot::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.color-dot::-webkit-color-swatch {
+  border: 1px solid var(--line);
+  border-radius: 9999px;
+}
+
+.color-dot::-moz-color-swatch {
+  border: 1px solid var(--line);
+  border-radius: 9999px;
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
