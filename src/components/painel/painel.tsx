@@ -287,6 +287,11 @@ export const Painel = () => {
             requestClose();
           }
         }}
+        // Esc com o foco fora dos campos não passa pelo onKeyDown: chega como pedido de cancelamento.
+        onCancel={(event) => {
+          event.preventDefault();
+          requestClose();
+        }}
         className="sheet fixed inset-x-0 top-auto bottom-0 m-0 mx-auto max-h-[94dvh] w-full max-w-none overflow-hidden rounded-t-3xl bg-page p-0 text-ink backdrop:bg-black/45 sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[90dvh] sm:max-w-xl sm:rounded-3xl"
       >
         <div className="flex max-h-[94dvh] flex-col sm:max-h-[90dvh]">
