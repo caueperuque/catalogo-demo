@@ -107,6 +107,11 @@ body {
   border-radius: 6px;
 }
 
+/* Campos que já mostram o foco de outro jeito (borda do painel ou do campo) dispensam o contorno. */
+.no-focus-ring:focus-visible {
+  outline: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

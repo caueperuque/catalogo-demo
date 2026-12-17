@@ -2,12 +2,13 @@
 
 import { ImagePlus, Plus, Trash2 } from "lucide-react";
 import { useState, type ChangeEvent } from "react";
-import { useFieldArray, useForm, useWatch } from "react-hook-form";
+import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { store, type Product } from "@/data/store";
 import { saveProduct } from "@/lib/catalog-store";
 import { formatPriceInput, parsePrice } from "@/lib/format";
 import { resizeImage } from "@/lib/image";
 import { ProductMedia } from "../product-media";
+import { Select } from "../ui/select";
 
 type ProductFormProps = {
   /** Peça em edição; sem ela, o formulário cadastra uma nova. */
@@ -24,6 +25,8 @@ type FormValues = {
   sizes: string[];
   colors: { name: string; hex: string }[];
 };
+
+const categoryOptions = store.categories.map(({ id, name }) => ({ value: id, label: name }));
 
 const fieldClass =
   "mt-2 w-full rounded-xl border border-line bg-page px-4 py-3 text-[16px] placeholder:text-ink-soft/70 focus-visible:border-accent focus-visible:outline-none aria-invalid:border-red-500";
@@ -112,7 +115,9 @@ export const ProductForm = ({ product, onDone }: ProductFormProps) => {
               Remover
             </button>
           )}
-          <p className="mt-1.5 text-[13px] text-ink-soft">Foto na vertical fica melhor na vitrine.</p>
+          <p className="mt-1.5 text-[13px] leading-snug text-ink-soft">
+            Use foto na vertical, de 1080 × 1350 px (proporção 4:5, a mesma do post do Instagram).
+          </p>
           {imageError && <p className={errorClass}>{imageError}</p>}
         </div>
       </div>
@@ -145,16 +150,23 @@ export const ProductForm = ({ product, onDone }: ProductFormProps) => {
           {errors.price && <span className={`block ${errorClass}`}>{errors.price.message}</span>}
         </label>
 
-        <label className="block text-[15px] font-medium">
-          Categoria
-          <select className={fieldClass} {...register("categoryId")}>
-            {store.categories.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="text-[15px] font-medium">
+          <span id="campo-categoria">Categoria</span>
+          <Controller
+            control={control}
+            name="categoryId"
+            render={({ field }) => (
+              <Select
+                labelledBy="campo-categoria"
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                options={categoryOptions}
+                searchPlaceholder="Buscar categoria"
+              />
+            )}
+          />
+        </div>
       </div>
 
       <label className="block text-[15px] font-medium">
