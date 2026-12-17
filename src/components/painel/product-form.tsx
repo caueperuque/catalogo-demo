@@ -1,7 +1,7 @@
 "use client";
 
 import { ImagePlus, Plus, Trash2 } from "lucide-react";
-import { useState, type ChangeEvent } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { store, type Product } from "@/data/store";
 import { saveProduct } from "@/lib/catalog-store";
@@ -13,7 +13,11 @@ import { Select } from "../ui/select";
 type ProductFormProps = {
   /** Peça em edição; sem ela, o formulário cadastra uma nova. */
   product?: Product;
-  onDone: () => void;
+  /** Chamado depois de salvar, com a mensagem a mostrar no painel. */
+  onSaved: (message: string) => void;
+  onCancel: () => void;
+  /** Avisa o painel se há algo preenchido e ainda não salvo. */
+  onDirtyChange: (dirty: boolean) => void;
 };
 
 type FormValues = {
@@ -29,10 +33,10 @@ type FormValues = {
 const categoryOptions = store.categories.map(({ id, name }) => ({ value: id, label: name }));
 
 const fieldClass =
-  "mt-2 w-full rounded-xl border border-line bg-page px-4 py-3 text-[16px] placeholder:text-ink-soft/70 focus-visible:border-accent focus-visible:outline-none aria-invalid:border-red-500";
+  "mt-2 w-full rounded-xl border border-field bg-page px-4 py-3 text-[16px] placeholder:text-ink-soft focus-visible:border-accent focus-visible:outline-none aria-invalid:border-red-500";
 const errorClass = "mt-1.5 text-[13px] font-medium text-red-600 dark:text-red-400";
 
-export const ProductForm = ({ product, onDone }: ProductFormProps) => {
+export const ProductForm = ({ product, onSaved, onCancel, onDirtyChange }: ProductFormProps) => {
   const [image, setImage] = useState(product?.image);
   const [imageError, setImageError] = useState("");
   const [saveError, setSaveError] = useState("");
@@ -41,7 +45,7 @@ export const ProductForm = ({ product, onDone }: ProductFormProps) => {
     register,
     control,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<FormValues>({
     defaultValues: {
       name: product?.name ?? "",
@@ -55,6 +59,11 @@ export const ProductForm = ({ product, onDone }: ProductFormProps) => {
   });
   const colorFields = useFieldArray({ control, name: "colors" });
   const previewColor = useWatch({ control, name: "colors.0.hex" });
+
+  const dirty = isDirty || image !== product?.image;
+  useEffect(() => {
+    onDirtyChange(dirty);
+  }, [dirty, onDirtyChange]);
 
   const handleImage = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -88,13 +97,13 @@ export const ProductForm = ({ product, onDone }: ProductFormProps) => {
       setSaveError("Não deu para salvar: o navegador ficou sem espaço para fotos nesta demonstração. Remova a foto de alguma peça e tente de novo.");
       return;
     }
-    onDone();
+    onSaved(product ? "Alterações salvas." : "Peça cadastrada.");
   };
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-5">
       <div className="flex items-center gap-4">
-        <div className="size-24 shrink-0 overflow-hidden rounded-2xl bg-surface">
+        <div className="size-24 shrink-0 overflow-hidden rounded-2xl bg-media">
           <ProductMedia
             product={{ name: "Prévia da peça", image, art: product?.art, colors: [] }}
             colorHex={previewColor}
@@ -185,7 +194,7 @@ export const ProductForm = ({ product, onDone }: ProductFormProps) => {
           {store.sizeOptions.map((size) => (
             <label
               key={size}
-              className="flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border border-line px-3.5 text-[15px] font-medium transition-colors has-checked:border-ink has-checked:bg-ink has-checked:text-page has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+              className="flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border border-field px-3.5 text-[15px] font-medium transition-colors has-checked:border-ink has-checked:bg-ink has-checked:text-page has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
             >
               <input
                 type="checkbox"
@@ -257,7 +266,7 @@ export const ProductForm = ({ product, onDone }: ProductFormProps) => {
       <div className="flex flex-col-reverse gap-2 border-t border-line pt-5 sm:flex-row sm:justify-end">
         <button
           type="button"
-          onClick={onDone}
+          onClick={onCancel}
           className="h-12 cursor-pointer rounded-full px-6 text-[16px] font-medium text-ink-soft transition-colors hover:bg-surface hover:text-ink"
         >
           Cancelar

@@ -1,17 +1,26 @@
 "use client";
 
-import { ArrowUpRight, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { ArrowUpRight, Check, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { store, type Product } from "@/data/store";
 import { removeProduct, resetCatalog, setSoldOut, useProducts } from "@/lib/catalog-store";
-import { formatPrice, pluralize } from "@/lib/format";
+import { formatPrice, normalize, pluralize } from "@/lib/format";
 import { ProductMedia } from "../product-media";
 import { ThemeToggle } from "../theme-toggle";
+import { Select } from "../ui/select";
+import { Switch } from "../ui/switch";
 import { ProductForm } from "./product-form";
 
 /** O formulário aberto: uma peça em edição ou um cadastro novo (o número só renova o formulário). */
 type FormTarget = { product?: Product; session: number };
+
+const ALL = "todas";
+const NOTICE_MS = 4000;
+const categoryOptions = [
+  { value: ALL, label: "Todas as categorias" },
+  ...store.categories.map(({ id, name }) => ({ value: id, label: name })),
+];
 
 const categoryName = (id: string) => store.categories.find((category) => category.id === id)?.name ?? "Sem categoria";
 
@@ -19,14 +28,48 @@ export const Painel = () => {
   const products = useProducts();
   const [target, setTarget] = useState<FormTarget | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [query, setQuery] = useState("");
+  const [categoryId, setCategoryId] = useState(ALL);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const dirtyRef = useRef(false);
+  const noticeTimer = useRef<number | undefined>(undefined);
+
+  const visible = useMemo(() => {
+    const term = normalize(query.trim());
+    return products.filter(
+      (product) =>
+        (categoryId === ALL || product.categoryId === categoryId) && (term === "" || normalize(product.name).includes(term)),
+    );
+  }, [products, query, categoryId]);
+
+  /** Confirmação curta no rodapé; some sozinha e é lida por leitores de tela. */
+  const showNotice = (message: string) => {
+    window.clearTimeout(noticeTimer.current);
+    setNotice(message);
+    noticeTimer.current = window.setTimeout(() => setNotice(""), NOTICE_MS);
+  };
+
+  const handleDirtyChange = useCallback((dirty: boolean) => {
+    dirtyRef.current = dirty;
+  }, []);
 
   const openForm = (product?: Product) => {
+    dirtyRef.current = false;
+    setConfirmingDiscard(false);
     setTarget((current) => ({ product, session: (current?.session ?? 0) + 1 }));
     dialogRef.current?.showModal();
   };
 
   const closeForm = () => dialogRef.current?.close();
+
+  /** Fechar sem salvar: com algo preenchido, pergunta antes de descartar. */
+  const requestClose = () => {
+    if (dirtyRef.current) setConfirmingDiscard(true);
+    else closeForm();
+  };
 
   return (
     <>
@@ -48,7 +91,7 @@ export const Painel = () => {
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl px-5 pt-8 pb-20">
+      <main className="mx-auto max-w-4xl px-5 pt-8 pb-28">
         <p className="rounded-2xl bg-surface px-5 py-4 text-[15px] leading-relaxed text-ink-soft">
           <strong className="font-semibold text-ink">Painel de demonstração.</strong> O que você cadastrar aqui aparece
           na loja, mas fica salvo só neste navegador. Na loja de verdade, o painel tem login e as peças ficam salvas para
@@ -60,54 +103,79 @@ export const Painel = () => {
             <h1 className="display text-[32px] sm:text-[40px]">Peças</h1>
             <p className="mt-1 text-[15px] text-ink-soft">{pluralize(products.length, "peça cadastrada", "peças cadastradas")}</p>
           </div>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={resetCatalog}
-              className="flex h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-[15px] font-medium text-ink-soft transition-colors hover:bg-surface hover:text-ink"
-            >
-              <RotateCcw className="size-4" aria-hidden="true" />
-              Restaurar exemplo
-            </button>
-            <button
-              type="button"
-              onClick={() => openForm()}
-              className="flex h-11 cursor-pointer items-center gap-2 rounded-full bg-accent px-5 text-[15px] font-semibold text-accent-ink transition-opacity hover:opacity-90"
-            >
-              <Plus className="size-[18px]" aria-hidden="true" />
-              Nova peça
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => openForm()}
+            className="flex h-11 cursor-pointer items-center gap-2 rounded-full bg-accent px-5 text-[15px] font-semibold text-accent-ink transition-opacity hover:opacity-90"
+          >
+            <Plus className="size-[18px]" aria-hidden="true" />
+            Nova peça
+          </button>
         </div>
 
+        {products.length > 0 && (
+          <div className="mt-6 grid gap-3 sm:grid-cols-[1fr_16rem]">
+            <label className="relative block">
+              <span className="sr-only">Buscar peça pelo nome</span>
+              <Search
+                className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-ink-soft"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Buscar peça pelo nome"
+                className="h-12.5 w-full rounded-xl border border-field bg-page pr-4 pl-11 text-[16px] placeholder:text-ink-soft focus-visible:border-accent focus-visible:outline-none"
+              />
+            </label>
+            <div>
+              <span id="filtro-categoria" className="sr-only">
+                Filtrar por categoria
+              </span>
+              <Select
+                labelledBy="filtro-categoria"
+                value={categoryId}
+                onChange={setCategoryId}
+                options={categoryOptions}
+                searchable={false}
+                className=""
+              />
+            </div>
+          </div>
+        )}
+
         {products.length === 0 ? (
-          <p className="mt-10 rounded-2xl border border-dashed border-line px-5 py-14 text-center text-[17px] text-ink-soft">
+          <p className="mt-10 rounded-2xl border border-dashed border-field px-5 py-14 text-center text-[17px] text-ink-soft">
             Nenhuma peça cadastrada. Comece pela primeira em “Nova peça”.
           </p>
+        ) : visible.length === 0 ? (
+          <p className="mt-6 border-y border-line py-12 text-center text-[17px] text-ink-soft">
+            Nenhuma peça com esse nome nessa categoria.
+          </p>
         ) : (
-          <ul className="mt-6 divide-y divide-line border-y border-line">
-            {products.map((product) => (
+          <ul className="mt-4 divide-y divide-line border-y border-line">
+            {visible.map((product) => (
               <li key={product.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
-                <div className="size-16 shrink-0 overflow-hidden rounded-xl bg-surface">
+                <div className="size-16 shrink-0 overflow-hidden rounded-xl bg-media">
                   <ProductMedia product={product} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[17px] font-medium">{product.name}</p>
+                  <p className="line-clamp-2 text-[17px] leading-snug font-medium">{product.name}</p>
                   <p className="mt-0.5 text-[15px] text-ink-soft">
                     {categoryName(product.categoryId)} · <span className="tabular-nums">{formatPrice(product.price)}</span>
                   </p>
                 </div>
 
-                <div className="flex w-full items-center justify-between gap-1 sm:w-auto">
-                  <label className="flex h-11 cursor-pointer items-center gap-2.5 pr-2 text-[15px] font-medium">
-                    <input
-                      type="checkbox"
-                      checked={product.soldOut ?? false}
-                      onChange={(event) => setSoldOut(product.id, event.target.checked)}
-                      className="size-5 cursor-pointer accent-(--accent)"
-                    />
-                    Esgotado
-                  </label>
+                <div className="flex w-full items-center justify-between gap-2 sm:w-auto">
+                  <Switch
+                    checked={product.soldOut ?? false}
+                    onChange={(soldOut) => {
+                      setSoldOut(product.id, soldOut);
+                      showNotice(soldOut ? `${product.name} marcada como esgotada.` : `${product.name} voltou a ficar disponível.`);
+                    }}
+                    label="Esgotado"
+                  />
 
                   {confirmingId === product.id ? (
                     <div className="flex items-center gap-1">
@@ -116,6 +184,7 @@ export const Painel = () => {
                         onClick={() => {
                           removeProduct(product.id);
                           setConfirmingId(null);
+                          showNotice("Peça excluída.");
                         }}
                         className="h-11 cursor-pointer rounded-full bg-red-600 px-4 text-[15px] font-semibold text-white transition-opacity hover:opacity-90"
                       >
@@ -154,12 +223,70 @@ export const Painel = () => {
             ))}
           </ul>
         )}
+
+        {/* Só existe na demonstração; fica no fim da página e pede confirmação, porque apaga tudo. */}
+        <div className="mt-10 rounded-2xl border border-line px-5 py-4">
+          <p className="text-[15px] font-medium">Voltar ao catálogo de exemplo</p>
+          <p className="mt-1 text-[15px] text-ink-soft">
+            Apaga as peças que você cadastrou ou alterou e traz de volta as 12 peças de exemplo.
+          </p>
+          {confirmingReset ? (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  resetCatalog();
+                  setConfirmingReset(false);
+                  showNotice("Catálogo de exemplo restaurado.");
+                }}
+                className="h-11 cursor-pointer rounded-full bg-red-600 px-4 text-[15px] font-semibold text-white transition-opacity hover:opacity-90"
+              >
+                Apagar e restaurar
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmingReset(false)}
+                className="h-11 cursor-pointer rounded-full px-4 text-[15px] font-medium text-ink-soft transition-colors hover:bg-surface hover:text-ink"
+              >
+                Cancelar
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmingReset(true)}
+              className="mt-3 flex h-11 cursor-pointer items-center gap-2 rounded-full border border-field px-4 text-[15px] font-medium transition-colors hover:bg-surface"
+            >
+              <RotateCcw className="size-4" aria-hidden="true" />
+              Restaurar exemplo
+            </button>
+          )}
+        </div>
       </main>
+
+      <div
+        role="status"
+        className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] transition-opacity ${notice ? "opacity-100" : "opacity-0"}`}
+      >
+        {notice && (
+          <p className="flex items-center gap-2 rounded-full bg-ink px-5 py-3 text-[15px] font-medium text-page shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
+            <Check className="size-[18px]" aria-hidden="true" />
+            {notice}
+          </p>
+        )}
+      </div>
 
       <dialog
         ref={dialogRef}
         aria-labelledby="form-title"
         onClose={() => setTarget(null)}
+        // Esc passa pela mesma pergunta do X em vez de fechar direto e perder o que foi preenchido.
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && !event.defaultPrevented) {
+            event.preventDefault();
+            requestClose();
+          }
+        }}
         className="fixed inset-x-0 top-auto bottom-0 m-0 mx-auto max-h-[94dvh] w-full max-w-none overflow-hidden rounded-t-3xl bg-page p-0 text-ink backdrop:bg-black/45 sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[90dvh] sm:max-w-xl sm:rounded-3xl"
       >
         <div className="flex max-h-[94dvh] flex-col sm:max-h-[90dvh]">
@@ -169,15 +296,52 @@ export const Painel = () => {
             </h2>
             <button
               type="button"
-              onClick={closeForm}
+              onClick={requestClose}
               aria-label="Fechar"
               className="flex size-11 cursor-pointer items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-surface hover:text-ink"
             >
               <X className="size-5" aria-hidden="true" />
             </button>
           </header>
+
+          {confirmingDiscard && (
+            <div role="alertdialog" aria-labelledby="descartar-titulo" className="border-b border-line bg-surface px-5 py-4">
+              <p id="descartar-titulo" className="text-[15px] font-medium">
+                Sair sem salvar? O que você preencheu será perdido.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={() => setConfirmingDiscard(false)}
+                  className="h-11 cursor-pointer rounded-full bg-accent px-4 text-[15px] font-semibold text-accent-ink transition-opacity hover:opacity-90"
+                >
+                  Continuar preenchendo
+                </button>
+                <button
+                  type="button"
+                  onClick={closeForm}
+                  className="h-11 cursor-pointer rounded-full border border-field px-4 text-[15px] font-medium transition-colors hover:bg-page"
+                >
+                  Sair sem salvar
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="overflow-y-auto overscroll-contain p-5">
-            {target && <ProductForm key={target.session} product={target.product} onDone={closeForm} />}
+            {target && (
+              <ProductForm
+                key={target.session}
+                product={target.product}
+                onDirtyChange={handleDirtyChange}
+                onCancel={requestClose}
+                onSaved={(message) => {
+                  closeForm();
+                  showNotice(message);
+                }}
+              />
+            )}
           </div>
         </div>
       </dialog>

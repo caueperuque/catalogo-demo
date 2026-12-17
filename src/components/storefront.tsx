@@ -1,12 +1,13 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { store, type Product } from "@/data/store";
 import { useBag } from "@/lib/bag-store";
 import { useProducts } from "@/lib/catalog-store";
+import { openWithHistory, releaseHistory } from "@/lib/dialog-history";
 import { formatPrice, normalize, pluralize } from "@/lib/format";
-import { getInquiryCount, getInquiryLines, getInquiryTotal } from "@/lib/inquiry";
+import { buildWhatsAppUrl, getInquiryCount, getInquiryLines, getInquiryTotal } from "@/lib/inquiry";
 import { BagSheet } from "./bag-sheet";
 import { Hero } from "./hero";
 import { ProductCard } from "./product-card";
@@ -14,6 +15,28 @@ import { ProductSheet } from "./product-sheet";
 import { SiteHeader } from "./site-header";
 
 const ALL = "todas";
+const PRODUCT_DIALOG = "peca";
+const BAG_DIALOG = "sacola";
+
+type SearchFieldProps = {
+  value: string;
+  onChange: (value: string) => void;
+  className: string;
+};
+
+const SearchField = ({ value, onChange, className }: SearchFieldProps) => (
+  <label className={`relative ${className}`}>
+    <span className="sr-only">Buscar peça</span>
+    <Search className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+    <input
+      type="search"
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      placeholder="Buscar peça"
+      className="h-11 w-full rounded-full border border-field bg-surface pr-5 pl-11 text-[16px] placeholder:text-ink-soft focus-visible:outline-2 focus-visible:outline-accent"
+    />
+  </label>
+);
 
 export const Storefront = () => {
   const products = useProducts();
@@ -23,6 +46,8 @@ export const Storefront = () => {
   const [selected, setSelected] = useState<Product | null>(null);
   const productDialogRef = useRef<HTMLDialogElement>(null);
   const bagDialogRef = useRef<HTMLDialogElement>(null);
+  // Verdadeiro enquanto a peça é trocada pela sacola: a entrada do histórico passa de uma para a outra.
+  const switchingRef = useRef(false);
 
   const lines = getInquiryLines(bag, products);
   const count = getInquiryCount(lines);
@@ -42,16 +67,35 @@ export const Storefront = () => {
     );
   }, [products, categoryId, query]);
 
+  // Botão voltar do celular fecha a janela aberta em vez de sair do site.
+  useEffect(() => {
+    const closeOpenDialogs = () => {
+      productDialogRef.current?.close();
+      bagDialogRef.current?.close();
+    };
+    window.addEventListener("popstate", closeOpenDialogs);
+    return () => window.removeEventListener("popstate", closeOpenDialogs);
+  }, []);
+
   const openProduct = (product: Product) => {
     setSelected(product);
-    productDialogRef.current?.showModal();
+    openWithHistory(productDialogRef.current, PRODUCT_DIALOG);
   };
 
   const closeProduct = () => productDialogRef.current?.close();
 
   const openBag = () => {
-    closeProduct();
-    bagDialogRef.current?.showModal();
+    if (productDialogRef.current?.open) {
+      switchingRef.current = true;
+      closeProduct();
+    }
+    openWithHistory(bagDialogRef.current, BAG_DIALOG);
+  };
+
+  const handleProductClosed = () => {
+    setSelected(null);
+    if (switchingRef.current) switchingRef.current = false;
+    else releaseHistory(PRODUCT_DIALOG);
   };
 
   return (
@@ -61,8 +105,11 @@ export const Storefront = () => {
       <main>
         <Hero />
 
-        <div className="bar sticky top-13 z-20 mt-6 border-b border-line/60">
-          <div className="mx-auto flex max-w-6xl flex-col gap-2 px-3 py-2 md:flex-row md:items-center">
+        {/* No celular a busca fica fora da barra fixa, para a barra ocupar menos da tela. */}
+        <SearchField value={query} onChange={setQuery} className="mx-5 mt-4 block md:hidden" />
+
+        <div className="bar sticky top-13 z-20 mt-2 border-b border-line/60 md:mt-6">
+          <div className="mx-auto flex max-w-6xl items-center px-3 py-2">
             <ul className="no-scrollbar flex gap-1 overflow-x-auto" aria-label="Categorias">
               {[{ id: ALL, name: "Tudo" }, ...categories].map(({ id, name }) => (
                 <li key={id} className="shrink-0">
@@ -79,30 +126,34 @@ export const Storefront = () => {
                 </li>
               ))}
             </ul>
-
-            <label className="relative mx-2 block md:mr-2 md:ml-auto md:w-64">
-              <span className="sr-only">Buscar peça</span>
-              <Search
-                className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-ink-soft"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Buscar peça"
-                className="h-11 w-full rounded-full bg-surface pr-5 pl-11 text-[16px] placeholder:text-ink-soft focus-visible:outline-2 focus-visible:outline-accent"
-              />
-            </label>
+            <SearchField value={query} onChange={setQuery} className="mr-2 ml-auto hidden w-64 shrink-0 md:block" />
           </div>
         </div>
 
-        <section aria-label="Peças" className={`mx-auto max-w-6xl px-5 pt-8 ${count > 0 ? "pb-32" : "pb-16"}`}>
-          {visible.length === 0 ? (
+        <section aria-labelledby="titulo-pecas" className={`mx-auto max-w-6xl px-5 pt-6 md:pt-8 ${count > 0 ? "pb-32" : "pb-16"}`}>
+          <h2 id="titulo-pecas" className="sr-only">
+            Peças
+          </h2>
+          <p className="sr-only" role="status">
+            {pluralize(visible.length, "peça encontrada", "peças encontradas")}
+          </p>
+
+          {products.length === 0 ? (
+            <div className="py-14 text-center">
+              <p className="text-[17px] font-medium">Ainda não há peças por aqui.</p>
+              <p className="mt-1 text-[15px] text-ink-soft">Fale com a loja para saber das novidades.</p>
+              <a
+                href={buildWhatsAppUrl(`Olá! Vi o catálogo da ${store.name} e queria saber das novidades.`)}
+                target="_blank"
+                rel="noreferrer"
+                className="mx-auto mt-5 inline-flex h-12 items-center rounded-full bg-accent px-6 text-[16px] font-semibold text-accent-ink transition-opacity hover:opacity-90"
+              >
+                Chamar no WhatsApp
+              </a>
+            </div>
+          ) : visible.length === 0 ? (
             <p className="py-16 text-center text-[17px] text-ink-soft">
-              {products.length === 0
-                ? "Nenhuma peça cadastrada ainda."
-                : "Nenhuma peça encontrada. Tente outra categoria ou outro nome."}
+              Nenhuma peça encontrada. Tente outra categoria ou outro nome.
             </p>
           ) : (
             <ul className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
@@ -130,15 +181,15 @@ export const Storefront = () => {
       <dialog
         ref={productDialogRef}
         aria-label={selected?.name ?? "Peça"}
-        onClose={() => setSelected(null)}
+        onClose={handleProductClosed}
         // Clique no fundo escuro (o próprio <dialog>, fora do painel) fecha a peça.
         onClick={(event) => event.target === event.currentTarget && closeProduct()}
         className="fixed inset-x-0 top-auto bottom-0 m-0 mx-auto max-h-[92dvh] w-full max-w-none overflow-hidden rounded-t-3xl bg-page p-0 text-ink backdrop:bg-black/45 sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[88dvh] sm:max-w-3xl sm:rounded-3xl"
       >
-        {selected && <ProductSheet key={selected.id} product={selected} onClose={closeProduct} />}
+        {selected && <ProductSheet key={selected.id} product={selected} onClose={closeProduct} onOpenBag={openBag} />}
       </dialog>
 
-      <BagSheet dialogRef={bagDialogRef} lines={lines} />
+      <BagSheet dialogRef={bagDialogRef} lines={lines} onClosed={() => releaseHistory(BAG_DIALOG)} />
     </>
   );
 };

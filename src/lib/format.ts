@@ -12,9 +12,17 @@ export const normalize = (text: string) =>
 export const pluralize = (count: number, singular: string, plural: string) =>
   `${count} ${count === 1 ? singular : plural}`;
 
-/** "129,90" ou "129" → 12990. Devolve null quando o texto não é um preço válido. */
+/** Texto de preço → centavos ("129,90" → 12990). Devolve null quando não é um preço válido. */
 export const parsePrice = (text: string) => {
-  const match = /^\s*(\d{1,6})(?:[.,](\d{1,2}))?\s*$/.exec(text);
+  // Aceita como a pessoa escreve: "R$ 1.299,90", "1299,90", "1299.9", "1.299".
+  const clean = text.replace(/r\$/i, "").replace(/\s/g, "");
+  const normalized = clean.includes(",")
+    ? clean.replace(/\./g, "").replace(",", ".")
+    : /^\d{1,3}(\.\d{3})+$/.test(clean)
+      ? clean.replace(/\./g, "")
+      : clean;
+
+  const match = /^(\d{1,6})(?:\.(\d{1,2}))?$/.exec(normalized);
   if (!match) return null;
   return Number(match[1]) * 100 + Number((match[2] ?? "0").padEnd(2, "0"));
 };

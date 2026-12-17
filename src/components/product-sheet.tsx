@@ -10,13 +10,14 @@ import { ProductMedia } from "./product-media";
 type ProductSheetProps = {
   product: Product;
   onClose: () => void;
+  onOpenBag: () => void;
 };
 
 const optionClass =
-  "flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border border-line px-4 text-[15px] font-medium transition-colors has-checked:border-ink has-checked:bg-ink has-checked:text-page has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent";
+  "flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border border-field px-4 text-[15px] font-medium transition-colors has-checked:border-ink has-checked:bg-ink has-checked:text-page has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent";
 
 /** Conteúdo do painel da peça. Recebe `key` pelo id, então cada peça começa com a seleção limpa. */
-export const ProductSheet = ({ product, onClose }: ProductSheetProps) => {
+export const ProductSheet = ({ product, onClose, onOpenBag }: ProductSheetProps) => {
   const formId = useId();
   const [color, setColor] = useState(product.colors[0]?.name ?? "");
   // Tamanho único já vem escolhido; nos demais o cliente precisa decidir.
@@ -27,6 +28,12 @@ export const ProductSheet = ({ product, onClose }: ProductSheetProps) => {
   const colorHex = product.colors.find(({ name }) => name === color)?.hex;
   const ready = !product.soldOut && size !== "" && (product.colors.length === 0 || color !== "");
 
+  // Mudou a escolha depois de adicionar: o botão volta a ser "Adicionar".
+  const change = <T,>(setter: (value: T) => void) => (value: T) => {
+    setter(value);
+    setAdded(false);
+  };
+
   const handleAdd = () => {
     addToBag({ productId: product.id, color: color || "Cor única", size, quantity });
     setAdded(true);
@@ -34,7 +41,7 @@ export const ProductSheet = ({ product, onClose }: ProductSheetProps) => {
 
   return (
     <div className="flex max-h-[92dvh] flex-col sm:max-h-[88dvh] sm:flex-row">
-      <div className="relative aspect-3/2 shrink-0 bg-surface sm:aspect-auto sm:min-h-[460px] sm:w-1/2">
+      <div className="relative aspect-3/2 shrink-0 bg-media sm:aspect-auto sm:min-h-[460px] sm:w-1/2">
         {/* Posição absoluta: sem ela, a proporção do desenho estica a área da foto no celular. */}
         <div className="absolute inset-0">
           <ProductMedia product={product} colorHex={colorHex} />
@@ -86,10 +93,10 @@ export const ProductSheet = ({ product, onClose }: ProductSheetProps) => {
                     name={`${formId}-color`}
                     value={name}
                     checked={color === name}
-                    onChange={() => setColor(name)}
+                    onChange={() => change(setColor)(name)}
                     className="sr-only"
                   />
-                  <span className="size-8 rounded-full border border-line" style={{ backgroundColor: hex }} />
+                  <span className="size-8 rounded-full border border-field" style={{ backgroundColor: hex }} />
                   <span className="sr-only">{name}</span>
                 </label>
               ))}
@@ -107,7 +114,7 @@ export const ProductSheet = ({ product, onClose }: ProductSheetProps) => {
                   name={`${formId}-size`}
                   value={option}
                   checked={size === option}
-                  onChange={() => setSize(option)}
+                  onChange={() => change(setSize)(option)}
                   className="sr-only"
                 />
                 {option}
@@ -121,7 +128,7 @@ export const ProductSheet = ({ product, onClose }: ProductSheetProps) => {
           <div className="flex items-center rounded-full bg-surface">
             <button
               type="button"
-              onClick={() => setQuantity((current) => Math.max(1, current - 1))}
+              onClick={() => change(setQuantity)(Math.max(1, quantity - 1))}
               aria-label="Diminuir quantidade"
               className="flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-line/50"
             >
@@ -132,7 +139,7 @@ export const ProductSheet = ({ product, onClose }: ProductSheetProps) => {
             </span>
             <button
               type="button"
-              onClick={() => setQuantity((current) => Math.min(10, current + 1))}
+              onClick={() => change(setQuantity)(Math.min(10, quantity + 1))}
               aria-label="Aumentar quantidade"
               className="flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-line/50"
             >
@@ -146,6 +153,29 @@ export const ProductSheet = ({ product, onClose }: ProductSheetProps) => {
             <p className="flex h-14 items-center justify-center rounded-full bg-surface px-6 text-[15px] font-medium text-ink-soft">
               Esgotado no momento
             </p>
+          ) : added ? (
+            <>
+              <p className="mb-3 flex items-center justify-center gap-1.5 text-[15px] font-medium" role="status">
+                <Check className="size-[18px] text-open" aria-hidden="true" />
+                Peça adicionada à sacola.
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="h-14 flex-1 cursor-pointer rounded-full border border-field px-4 text-[16px] font-semibold transition-colors hover:bg-surface"
+                >
+                  Ver mais peças
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenBag}
+                  className="h-14 flex-1 cursor-pointer rounded-full bg-accent px-4 text-[16px] font-semibold text-accent-ink transition-opacity hover:opacity-90"
+                >
+                  Ver sacola
+                </button>
+              </div>
+            </>
           ) : (
             <button
               type="button"
@@ -156,14 +186,6 @@ export const ProductSheet = ({ product, onClose }: ProductSheetProps) => {
               {ready ? "Adicionar à sacola" : "Escolha o tamanho"}
             </button>
           )}
-          <p className="mt-3 flex min-h-5 items-center justify-center gap-1.5 text-[13px] text-ink-soft" aria-live="polite">
-            {added && (
-              <>
-                <Check className="size-4 text-open" aria-hidden="true" />
-                Peça adicionada à sacola.
-              </>
-            )}
-          </p>
         </div>
       </div>
     </div>

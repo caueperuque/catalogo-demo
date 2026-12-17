@@ -10,14 +10,14 @@ export const SiteFooter = () => (
           href="https://caue-peruque.vercel.app"
           target="_blank"
           rel="noreferrer"
-          className="font-medium text-ink underline underline-offset-4"
+          className="inline-block py-3 font-medium text-ink underline underline-offset-4"
         >
           BM Softwares
         </a>
         . As consultas de teste chegam no WhatsApp da BM Softwares, não em uma loja.
       </p>
-      <p className="mt-3">
-        <Link href="/painel" className="font-medium text-ink underline underline-offset-4">
+      <p className="mt-1">
+        <Link href="/painel" className="inline-block py-3 font-medium text-ink underline underline-offset-4">
           Ver o painel do lojista
         </Link>
         , onde a loja cadastra as peças, os preços e as fotos.

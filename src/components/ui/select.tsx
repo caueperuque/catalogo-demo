@@ -18,6 +18,8 @@ type SelectProps = {
   searchable?: boolean;
   invalid?: boolean;
   onBlur?: () => void;
+  /** Classes do contêiner; por padrão, o espaço abaixo do rótulo. */
+  className?: string;
 };
 
 /** Altura reservada para a lista aberta, usada para decidir se ela abre para cima. */
@@ -37,6 +39,7 @@ export const Select = ({
   searchable = true,
   invalid = false,
   onBlur,
+  className = "mt-2",
 }: SelectProps) => {
   const id = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -118,7 +121,7 @@ export const Select = ({
   };
 
   return (
-    <div ref={rootRef} className="relative mt-2">
+    <div ref={rootRef} className={`relative ${className}`}>
       <button
         ref={triggerRef}
         type="button"
@@ -137,9 +140,9 @@ export const Select = ({
             handleKeyDown(event);
           }
         }}
-        className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-line bg-page py-3 pr-3.5 pl-4 text-left text-[16px] no-focus-ring transition-colors hover:border-ink-soft focus-visible:border-accent aria-expanded:border-accent aria-invalid:border-red-500"
+        className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-field bg-page py-3 pr-3.5 pl-4 text-left text-[16px] transition-colors hover:border-ink focus-visible:border-accent aria-expanded:border-accent aria-invalid:border-red-500"
       >
-        <span id={`${id}-value`} className={`truncate ${selected ? "" : "text-ink-soft/70"}`}>
+        <span id={`${id}-value`} className={`truncate ${selected ? "" : "text-ink-soft"}`}>
           {selected?.label ?? placeholder}
         </span>
         <ChevronDown
@@ -175,7 +178,7 @@ export const Select = ({
                 aria-controls={`${id}-list`}
                 aria-activedescendant={visible[activeIndex] ? `${id}-option-${visible[activeIndex].value}` : undefined}
                 autoComplete="off"
-                className="no-focus-ring h-12 w-full bg-transparent pr-4 pl-11 text-[16px] placeholder:text-ink-soft/70"
+                className="no-focus-ring h-12 w-full bg-transparent pr-4 pl-11 text-[16px] placeholder:text-ink-soft"
               />
             </label>
           )}

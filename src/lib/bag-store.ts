@@ -88,4 +88,7 @@ export const setLineQuantity = (line: Omit<BagLine, "quantity">, quantity: numbe
 
 export const clearBag = () => commit(EMPTY);
 
+/** Devolve à sacola as linhas guardadas antes de esvaziar. */
+export const restoreBag = (lines: readonly BagLine[]) => commit(lines);
+
 export const useBag = () => useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);

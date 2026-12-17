@@ -2,7 +2,7 @@
 
 import { Minus, Plus, X } from "lucide-react";
 import { useId, useState, type RefObject } from "react";
-import { clearBag, setLineQuantity } from "@/lib/bag-store";
+import { clearBag, restoreBag, setLineQuantity, type BagLine } from "@/lib/bag-store";
 import { formatPrice } from "@/lib/format";
 import { buildInquiryMessage, buildWhatsAppUrl, getInquiryTotal, type InquiryLine } from "@/lib/inquiry";
 import { ProductMedia } from "./product-media";
@@ -10,17 +10,26 @@ import { ProductMedia } from "./product-media";
 type BagSheetProps = {
   dialogRef: RefObject<HTMLDialogElement | null>;
   lines: InquiryLine[];
+  /** Avisado quando a sacola fecha, para a loja acertar o histórico do botão voltar. */
+  onClosed: () => void;
 };
 
 const fieldClass =
-  "mt-2 w-full rounded-xl border border-line bg-page px-4 py-3 text-[17px] placeholder:text-ink-soft/70 focus-visible:border-accent focus-visible:outline-none";
+  "mt-2 w-full rounded-xl border border-field bg-page px-4 py-3 text-[17px] placeholder:text-ink-soft focus-visible:border-accent focus-visible:outline-none";
 
 const stepClass = "flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-line/50";
 
-export const BagSheet = ({ dialogRef, lines }: BagSheetProps) => {
+export const BagSheet = ({ dialogRef, lines, onClosed }: BagSheetProps) => {
   const formId = useId();
   const [name, setName] = useState("");
   const [notes, setNotes] = useState("");
+  // Guarda o que foi esvaziado para permitir desfazer enquanto a sacola estiver vazia.
+  const [emptied, setEmptied] = useState<BagLine[] | null>(null);
+
+  const handleClear = () => {
+    setEmptied(lines.map(({ productId, color, size, quantity }) => ({ productId, color, size, quantity })));
+    clearBag();
+  };
 
   const close = () => dialogRef.current?.close();
   const inquiryUrl = buildWhatsAppUrl(buildInquiryMessage(lines, { name, notes }));
@@ -29,6 +38,7 @@ export const BagSheet = ({ dialogRef, lines }: BagSheetProps) => {
     <dialog
       ref={dialogRef}
       aria-labelledby={`${formId}-title`}
+      onClose={onClosed}
       // Clique no fundo escuro (o próprio <dialog>, fora do painel) fecha a sacola.
       onClick={(event) => event.target === event.currentTarget && close()}
       className="fixed inset-x-0 top-auto bottom-0 m-0 mx-auto max-h-[92dvh] w-full max-w-none overflow-hidden rounded-t-3xl bg-page p-0 text-ink backdrop:bg-black/45 sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[88dvh] sm:max-w-md sm:rounded-3xl"
@@ -52,6 +62,18 @@ export const BagSheet = ({ dialogRef, lines }: BagSheetProps) => {
           <div className="px-5 py-14 text-center">
             <p className="text-[17px] font-medium">Sua sacola está vazia.</p>
             <p className="mt-1 text-[15px] text-ink-soft">Escolha uma peça, o tamanho e a cor para consultar.</p>
+            {emptied && (
+              <button
+                type="button"
+                onClick={() => {
+                  restoreBag(emptied);
+                  setEmptied(null);
+                }}
+                className="mx-auto mt-5 flex h-12 cursor-pointer items-center rounded-full border border-field px-6 text-[16px] font-semibold transition-colors hover:bg-surface"
+              >
+                Desfazer e trazer as peças de volta
+              </button>
+            )}
           </div>
         ) : (
           <div className="overflow-y-auto overscroll-contain px-5 pb-5">
@@ -61,7 +83,7 @@ export const BagSheet = ({ dialogRef, lines }: BagSheetProps) => {
                 const colorHex = product.colors.find(({ name: colorName }) => colorName === color)?.hex;
                 return (
                   <li key={`${product.id}-${color}-${size}`} className="flex items-center gap-3 py-4">
-                    <div className="size-16 shrink-0 overflow-hidden rounded-xl bg-surface">
+                    <div className="size-16 shrink-0 overflow-hidden rounded-xl bg-media">
                       <ProductMedia product={product} colorHex={colorHex} />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -139,7 +161,7 @@ export const BagSheet = ({ dialogRef, lines }: BagSheetProps) => {
 
             <button
               type="button"
-              onClick={clearBag}
+              onClick={handleClear}
               className="mx-auto mt-2 flex h-11 cursor-pointer items-center px-4 text-[15px] font-medium text-ink-soft underline-offset-4 hover:text-ink hover:underline"
             >
               Esvaziar sacola
