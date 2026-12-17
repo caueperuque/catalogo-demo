@@ -263,18 +263,19 @@ export const ProductForm = ({ product, onSaved, onCancel, onDirtyChange }: Produ
 
       {saveError && <p className={errorClass}>{saveError}</p>}
 
-      <div className="flex flex-col-reverse gap-2 border-t border-line pt-5 sm:flex-row sm:justify-end">
+      {/* Preso ao rodapé da área rolável: salvar e cancelar ficam à vista mesmo com o teclado aberto. */}
+      <div className="sticky -bottom-5 z-10 -mx-5 -mb-5 flex gap-2 border-t border-line bg-page px-5 py-3 sm:justify-end">
         <button
           type="button"
           onClick={onCancel}
-          className="h-12 cursor-pointer rounded-full px-6 text-[16px] font-medium text-ink-soft transition-colors hover:bg-surface hover:text-ink"
+          className="h-12 flex-1 cursor-pointer rounded-full px-6 text-[16px] font-medium text-ink-soft sm:flex-none transition-colors hover:bg-surface hover:text-ink"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={isSubmitting}
-          className="h-12 cursor-pointer rounded-full bg-accent px-7 text-[16px] font-semibold text-accent-ink transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="h-12 flex-[2] cursor-pointer rounded-full bg-accent px-7 sm:flex-none text-[16px] font-semibold text-accent-ink transition-opacity hover:opacity-90 disabled:opacity-60"
         >
           {product ? "Salvar alterações" : "Cadastrar peça"}
         </button>

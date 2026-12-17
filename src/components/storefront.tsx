@@ -18,6 +18,9 @@ const ALL = "todas";
 const PRODUCT_DIALOG = "peca";
 const BAG_DIALOG = "sacola";
 
+// Altura do cabeçalho fixo mais um respiro: onde a busca para ao ganhar foco no celular.
+const SEARCH_TOP_GAP = 64;
+
 type SearchFieldProps = {
   value: string;
   onChange: (value: string) => void;
@@ -33,6 +36,18 @@ const SearchField = ({ value, onChange, className }: SearchFieldProps) => (
       value={value}
       onChange={(event) => onChange(event.target.value)}
       placeholder="Buscar peça"
+      enterKeyHint="search"
+      // No celular: sobe a busca para junto do cabeçalho, para sobrar espaço para o resultado
+      // acima do teclado, e "buscar" no teclado o recolhe.
+      onFocus={(event) => {
+        const field = event.currentTarget;
+        if (!window.matchMedia("(pointer: coarse)").matches) return;
+        window.setTimeout(() => {
+          const top = window.scrollY + field.getBoundingClientRect().top - SEARCH_TOP_GAP;
+          window.scrollTo({ top, behavior: "smooth" });
+        }, 300);
+      }}
+      onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
       className="h-11 w-full rounded-full border border-field bg-surface pr-5 pl-11 text-[16px] placeholder:text-ink-soft focus-visible:outline-2 focus-visible:outline-accent"
     />
   </label>
@@ -184,7 +199,7 @@ export const Storefront = () => {
         onClose={handleProductClosed}
         // Clique no fundo escuro (o próprio <dialog>, fora do painel) fecha a peça.
         onClick={(event) => event.target === event.currentTarget && closeProduct()}
-        className="fixed inset-x-0 top-auto bottom-0 m-0 mx-auto max-h-[92dvh] w-full max-w-none overflow-hidden rounded-t-3xl bg-page p-0 text-ink backdrop:bg-black/45 sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[88dvh] sm:max-w-3xl sm:rounded-3xl"
+        className="sheet fixed inset-x-0 top-auto bottom-0 m-0 mx-auto max-h-[92dvh] w-full max-w-none overflow-hidden rounded-t-3xl bg-page p-0 text-ink backdrop:bg-black/45 sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[88dvh] sm:max-w-3xl sm:rounded-3xl"
       >
         {selected && <ProductSheet key={selected.id} product={selected} onClose={closeProduct} onOpenBag={openBag} />}
       </dialog>

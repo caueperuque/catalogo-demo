@@ -128,3 +128,15 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Teclado do celular aberto (ver keyboard-inset.tsx): o diálogo sobe para cima do teclado e
+   cabe na área visível, para o cabeçalho e os botões continuarem ao alcance. */
+html[data-kb] dialog.sheet {
+  bottom: var(--kb);
+  max-height: var(--vvh);
+  border-radius: 0;
+}
+
+html[data-kb] dialog.sheet > div {
+  max-height: var(--vvh);
+}
