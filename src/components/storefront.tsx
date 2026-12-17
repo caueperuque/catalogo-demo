@@ -8,6 +8,7 @@ import { useProducts } from "@/lib/catalog-store";
 import { openWithHistory, releaseHistory } from "@/lib/dialog-history";
 import { formatPrice, normalize, pluralize } from "@/lib/format";
 import { buildWhatsAppUrl, getInquiryCount, getInquiryLines, getInquiryTotal } from "@/lib/inquiry";
+import { useBackdropClose } from "@/lib/use-backdrop-close";
 import { BagSheet } from "./bag-sheet";
 import { Hero } from "./hero";
 import { ProductCard } from "./product-card";
@@ -98,6 +99,7 @@ export const Storefront = () => {
   };
 
   const closeProduct = () => productDialogRef.current?.close();
+  const productBackdropClose = useBackdropClose(closeProduct);
 
   const openBag = () => {
     if (productDialogRef.current?.open) {
@@ -197,8 +199,7 @@ export const Storefront = () => {
         ref={productDialogRef}
         aria-label={selected?.name ?? "Peça"}
         onClose={handleProductClosed}
-        // Clique no fundo escuro (o próprio <dialog>, fora do painel) fecha a peça.
-        onClick={(event) => event.target === event.currentTarget && closeProduct()}
+        {...productBackdropClose}
         className="sheet fixed inset-x-0 top-auto bottom-0 m-0 mx-auto max-h-[92dvh] w-full max-w-none overflow-hidden rounded-t-3xl bg-page p-0 text-ink backdrop:bg-black/45 sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[88dvh] sm:max-w-3xl sm:rounded-3xl"
       >
         {selected && <ProductSheet key={selected.id} product={selected} onClose={closeProduct} onOpenBag={openBag} />}

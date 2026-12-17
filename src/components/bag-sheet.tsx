@@ -5,6 +5,7 @@ import { useId, useState, type RefObject } from "react";
 import { clearBag, restoreBag, setLineQuantity, type BagLine } from "@/lib/bag-store";
 import { formatPrice } from "@/lib/format";
 import { buildInquiryMessage, buildWhatsAppUrl, getInquiryTotal, type InquiryLine } from "@/lib/inquiry";
+import { useBackdropClose } from "@/lib/use-backdrop-close";
 import { ProductMedia } from "./product-media";
 
 type BagSheetProps = {
@@ -32,6 +33,7 @@ export const BagSheet = ({ dialogRef, lines, onClosed }: BagSheetProps) => {
   };
 
   const close = () => dialogRef.current?.close();
+  const backdropClose = useBackdropClose(close);
   const inquiryUrl = buildWhatsAppUrl(buildInquiryMessage(lines, { name, notes }));
 
   return (
@@ -39,8 +41,7 @@ export const BagSheet = ({ dialogRef, lines, onClosed }: BagSheetProps) => {
       ref={dialogRef}
       aria-labelledby={`${formId}-title`}
       onClose={onClosed}
-      // Clique no fundo escuro (o próprio <dialog>, fora do painel) fecha a sacola.
-      onClick={(event) => event.target === event.currentTarget && close()}
+      {...backdropClose}
       className="sheet fixed inset-x-0 top-auto bottom-0 m-0 mx-auto max-h-[92dvh] w-full max-w-none overflow-hidden rounded-t-3xl bg-page p-0 text-ink backdrop:bg-black/45 sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[88dvh] sm:max-w-md sm:rounded-3xl"
     >
       <div className="flex max-h-[92dvh] flex-col sm:max-h-[88dvh]">
