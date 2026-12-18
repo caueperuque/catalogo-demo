@@ -30,25 +30,25 @@ export const SiteFooter = () => {
           </>
         ) : (
           <>
-            {store.address ? (
+            {store.address && (
               <p>
-                {store.name} atende também na loja:{" "}
+                Loja física
+                {/* Em linha própria e com área de toque inteira: é o link que leva ao mapa. */}
                 <a
                   href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${store.name}, ${place}`)}`}
                   target="_blank"
                   rel="noreferrer"
-                  className={linkClass}
+                  className="block w-fit py-3 font-medium text-ink underline underline-offset-4"
                 >
                   {place}
                 </a>
-                . As consultas deste catálogo vão direto para o WhatsApp da loja.
-              </p>
-            ) : (
-              <p>
-                {store.name}
-                {store.city ? ` · ${store.city}` : ""}. As consultas deste catálogo vão direto para o WhatsApp da loja.
               </p>
             )}
+            <p>
+              {store.name}
+              {!store.address && store.city ? ` · ${store.city}` : ""}. As consultas deste catálogo vão direto para o
+              WhatsApp da loja.
+            </p>
             <p className="mt-1">
               Catálogo feito pela{" "}
               <a href="https://caue-peruque.vercel.app" target="_blank" rel="noreferrer" className={linkClass}>

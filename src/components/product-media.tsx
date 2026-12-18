@@ -1,4 +1,7 @@
+"use client";
+
 import { ImageOff } from "lucide-react";
+import { useState } from "react";
 import type { Product } from "@/data/store";
 import { GarmentArt } from "./garment-art";
 
@@ -11,11 +14,20 @@ type ProductMediaProps = {
 
 /** Foto da peça ou, na falta dela, o desenho de exemplo na cor escolhida. */
 export const ProductMedia = ({ product, colorHex, className = "" }: ProductMediaProps) => {
-  if (product.image) {
+  // Foto que não carrega (endereço fora do ar) cai no mesmo desenho de "sem foto", sem ícone quebrado.
+  const [failedSrc, setFailedSrc] = useState<string>();
+
+  if (product.image && product.image !== failedSrc) {
     return (
       // Fotos enviadas pelo painel são data URLs de tamanho variado, que o next/image não otimiza.
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={product.image} alt={product.name} loading="lazy" className={`size-full object-cover ${className}`} />
+      <img
+        src={product.image}
+        alt={product.name}
+        loading="lazy"
+        onError={() => setFailedSrc(product.image)}
+        className={`size-full object-cover ${className}`}
+      />
     );
   }
 

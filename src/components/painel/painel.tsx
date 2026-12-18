@@ -80,29 +80,19 @@ export const Painel = () => {
   return (
     <>
       <header className="bar sticky top-0 z-30 border-b border-line/60">
-        <div className="mx-auto flex h-13 max-w-4xl items-center justify-between px-5">
-          <p className="text-[17px] font-semibold tracking-tight">
+        <div className="mx-auto flex h-13 max-w-4xl items-center justify-between gap-3 px-5">
+          <p className="min-w-0 truncate text-[17px] font-semibold tracking-tight">
             {store.name} <span className="font-normal text-ink-soft">· Painel</span>
           </p>
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             <ThemeToggle />
             <Link
               href={base || "/"}
-              className="flex h-11 items-center gap-1 rounded-full px-3 text-[15px] font-medium transition-colors hover:bg-surface"
+              className="flex h-11 items-center gap-1 rounded-full px-3 text-[15px] font-medium whitespace-nowrap transition-colors hover:bg-surface"
             >
               Ver loja
               <ArrowUpRight className="size-4" aria-hidden="true" />
             </Link>
-            {signOut && (
-              <button
-                type="button"
-                onClick={signOut}
-                aria-label="Sair do painel"
-                className="flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-surface"
-              >
-                <LogOut className="size-[18px]" aria-hidden="true" />
-              </button>
-            )}
           </div>
         </div>
       </header>
@@ -254,6 +244,18 @@ export const Painel = () => {
               </li>
             ))}
           </ul>
+        )}
+
+        {/* Sair fica no fim da página, com nome por extenso: longe do "Ver loja", para não ser tocado sem querer. */}
+        {signOut && (
+          <button
+            type="button"
+            onClick={signOut}
+            className="mt-10 flex h-11 cursor-pointer items-center gap-2 rounded-full border border-field px-4 text-[15px] font-medium transition-colors hover:bg-surface"
+          >
+            <LogOut className="size-4" aria-hidden="true" />
+            Sair do painel
+          </button>
         )}
 
         {/* Só existe na demonstração; fica no fim da página e pede confirmação, porque apaga tudo. */}

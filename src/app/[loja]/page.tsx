@@ -27,7 +27,9 @@ export const generateMetadata = async ({ params, searchParams }: PageProps): Pro
 
   const title = `${name} · Catálogo`;
   const description = `${[kind, city].filter(Boolean).join(" em ") || name}. Veja as peças, escolha tamanho e cor e consulte a disponibilidade pelo WhatsApp.`;
-  return { title, description, openGraph: { ...openGraph, title, description } };
+  // Sem peça no link, a prévia usa a foto da peça mais nova, para o link da loja não ir sem imagem.
+  const cover = shop.products.find((item) => item.image?.startsWith("https://"))?.image;
+  return { title, description, openGraph: { ...openGraph, title, description, images: cover ? [cover] : undefined } };
 };
 
 export default function ShopPage({ params }: PageProps) {

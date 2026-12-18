@@ -43,6 +43,7 @@ const cleanColors = (value: unknown): ProductColor[] =>
 
 export const signIn = async (slug: string, _previous: string, form: FormData): Promise<string> => {
   const password = form.get("senha");
+  if (typeof password !== "string" || !password) return "Digite a senha do painel.";
   const login = await getLogin(slug);
   if (!login) return "Loja não encontrada.";
   if (login.locked) return "Muitas tentativas seguidas. Espere 15 minutos e tente de novo.";

@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { useActionState, useState } from "react";
 import { signIn } from "../actions";
 
 export const LoginForm = ({ slug, storeName }: { slug: string; storeName: string }) => {
   const [error, action, pending] = useActionState(signIn.bind(null, slug), "");
+  const [visible, setVisible] = useState(false);
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-6 py-10">
@@ -20,17 +22,35 @@ export const LoginForm = ({ slug, storeName }: { slug: string; storeName: string
           <label htmlFor="senha" className="text-[15px] font-medium">
             Senha do painel
           </label>
-          <input
-            id="senha"
-            name="senha"
-            type="password"
-            autoComplete="current-password"
-            required
-            autoFocus
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? "senha-erro" : undefined}
-            className="mt-2 w-full rounded-xl border border-field bg-page px-4 py-3 text-[16px] focus-visible:border-accent focus-visible:outline-none aria-invalid:border-red-500"
-          />
+          <div className="relative mt-2">
+            <input
+              id="senha"
+              name="senha"
+              type={visible ? "text" : "password"}
+              autoComplete="current-password"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              autoFocus
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "senha-erro" : undefined}
+              className="w-full rounded-xl border border-field bg-page py-3 pr-14 pl-4 text-[16px] focus-visible:border-accent focus-visible:outline-none aria-invalid:border-red-500"
+            />
+            {/* Senha longa digitada no celular: poder ver o que foi escrito evita errar e travar o painel. */}
+            <button
+              type="button"
+              onClick={() => setVisible((current) => !current)}
+              aria-pressed={visible}
+              aria-label={visible ? "Esconder a senha" : "Mostrar a senha"}
+              className="absolute inset-y-0 right-1 my-auto flex size-11 cursor-pointer items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-surface hover:text-ink"
+            >
+              {visible ? (
+                <EyeOff className="size-5" aria-hidden="true" />
+              ) : (
+                <Eye className="size-5" aria-hidden="true" />
+              )}
+            </button>
+          </div>
           {error && (
             <p id="senha-erro" role="alert" className="mt-1.5 text-[13px] font-medium text-red-600 dark:text-red-400">
               {error}
@@ -49,7 +69,7 @@ export const LoginForm = ({ slug, storeName }: { slug: string; storeName: string
 
       <p className="mt-6 text-[15px] text-ink-soft">
         Esqueceu a senha? Fale com a BM Softwares, que define uma nova.{" "}
-        <Link href={`/${slug}`} className="inline-block py-2 font-medium text-ink underline underline-offset-4">
+        <Link href={`/${slug}`} className="inline-block py-3 font-medium text-ink underline underline-offset-4">
           Voltar ao catálogo
         </Link>
       </p>
