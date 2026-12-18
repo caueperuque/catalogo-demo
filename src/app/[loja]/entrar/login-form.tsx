@@ -6,7 +6,10 @@ import { useActionState, useState } from "react";
 import { signIn } from "../actions";
 
 export const LoginForm = ({ slug, storeName }: { slug: string; storeName: string }) => {
-  const [error, action, pending] = useActionState(signIn.bind(null, slug), "");
+  const [lastError, action, pending] = useActionState(signIn.bind(null, slug), "");
+  // O erro some assim que a pessoa volta a digitar e só reaparece se a nova tentativa falhar.
+  const [edited, setEdited] = useState(false);
+  const error = edited ? "" : lastError;
   const [visible, setVisible] = useState(false);
 
   return (
@@ -17,7 +20,13 @@ export const LoginForm = ({ slug, storeName }: { slug: string; storeName: string
         É aqui que a loja cadastra as peças, os preços e as fotos.
       </p>
 
-      <form action={action} className="mt-8 grid gap-5">
+      <form
+        action={(form) => {
+          setEdited(false);
+          action(form);
+        }}
+        className="mt-8 grid gap-5"
+      >
         <div>
           <label htmlFor="senha" className="text-[15px] font-medium">
             Senha do painel
@@ -32,6 +41,7 @@ export const LoginForm = ({ slug, storeName }: { slug: string; storeName: string
               autoCorrect="off"
               spellCheck={false}
               autoFocus
+              onChange={() => setEdited(true)}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? "senha-erro" : undefined}
               className="w-full rounded-xl border border-field bg-page py-3 pr-14 pl-4 text-[16px] focus-visible:border-accent focus-visible:outline-none aria-invalid:border-red-500"
