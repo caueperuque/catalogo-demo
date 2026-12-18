@@ -7,12 +7,14 @@ import { useBag } from "@/lib/bag-store";
 import { useProducts } from "@/lib/catalog-store";
 import { openWithHistory, releaseHistory } from "@/lib/dialog-history";
 import { formatPrice, normalize, pluralize } from "@/lib/format";
+import { sortSizes, useSavedOptions } from "@/lib/options-store";
 import { buildWhatsAppUrl, getInquiryCount, getInquiryLines, getInquiryTotal } from "@/lib/inquiry";
 import { useBackdropClose } from "@/lib/use-backdrop-close";
 import { BagSheet } from "./bag-sheet";
 import { Hero } from "./hero";
 import { ProductCard } from "./product-card";
 import { ProductSheet } from "./product-sheet";
+import { SizeFilter } from "./size-filter";
 import { SiteHeader } from "./site-header";
 
 const ALL = "todas";
@@ -59,6 +61,8 @@ export const Storefront = () => {
   const bag = useBag();
   const [categoryId, setCategoryId] = useState(ALL);
   const [query, setQuery] = useState("");
+  const [size, setSize] = useState("");
+  const savedOptions = useSavedOptions();
   const [selected, setSelected] = useState<Product | null>(null);
   const productDialogRef = useRef<HTMLDialogElement>(null);
   const bagDialogRef = useRef<HTMLDialogElement>(null);
@@ -74,14 +78,22 @@ export const Storefront = () => {
     [products],
   );
 
+  // Tamanhos que existem na categoria aberta, na ordem em que a loja os cadastrou.
+  const sizes = useMemo(() => {
+    const inCategory = products.filter((product) => categoryId === ALL || product.categoryId === categoryId);
+    const found = [...new Set(inCategory.flatMap((product) => product.sizes))];
+    return sortSizes(found, savedOptions.sizes);
+  }, [products, categoryId, savedOptions.sizes]);
+
   const visible = useMemo(() => {
     const term = normalize(query.trim());
     return products.filter(
       (product) =>
         (categoryId === ALL || product.categoryId === categoryId) &&
+        (size === "" || product.sizes.includes(size)) &&
         (term === "" || normalize(`${product.name} ${product.description}`).includes(term)),
     );
-  }, [products, categoryId, query]);
+  }, [products, categoryId, size, query]);
 
   // Botão voltar do celular fecha a janela aberta em vez de sair do site.
   useEffect(() => {
@@ -127,7 +139,7 @@ export const Storefront = () => {
 
         <div className="bar sticky top-13 z-20 mt-2 border-b border-line/60 md:mt-6">
           <div className="mx-auto flex max-w-6xl items-center px-3 py-2">
-            <ul className="no-scrollbar flex gap-1 overflow-x-auto" aria-label="Categorias">
+            <ul className="no-scrollbar flex min-w-0 flex-1 gap-1 overflow-x-auto md:flex-none" aria-label="Categorias">
               {[{ id: ALL, name: "Tudo" }, ...categories].map(({ id, name }) => (
                 <li key={id} className="shrink-0">
                   <button
@@ -143,7 +155,11 @@ export const Storefront = () => {
                 </li>
               ))}
             </ul>
-            <SearchField value={query} onChange={setQuery} className="mr-2 ml-auto hidden w-64 shrink-0 md:block" />
+            {/* Sempre à vista na barra: é por tamanho que o cliente de loja de roupa procura. */}
+            <div className="ml-2 flex shrink-0 items-center gap-2 border-l border-line pl-2 md:ml-auto md:border-0 md:pl-0">
+              <SizeFilter sizes={sizes} value={size} onChange={setSize} />
+              <SearchField value={query} onChange={setQuery} className="mr-2 hidden w-64 shrink-0 md:block" />
+            </div>
           </div>
         </div>
 
@@ -169,9 +185,22 @@ export const Storefront = () => {
               </a>
             </div>
           ) : visible.length === 0 ? (
-            <p className="py-16 text-center text-[17px] text-ink-soft">
-              Nenhuma peça encontrada. Tente outra categoria ou outro nome.
-            </p>
+            <div className="py-16 text-center">
+              <p className="text-[17px] text-ink-soft">
+                {size
+                  ? `Nenhuma peça no tamanho ${size} por aqui. Veja os outros tamanhos ou outra categoria.`
+                  : "Nenhuma peça encontrada. Tente outra categoria ou outro nome."}
+              </p>
+              {size && (
+                <button
+                  type="button"
+                  onClick={() => setSize("")}
+                  className="mx-auto mt-5 flex h-12 cursor-pointer items-center rounded-full border border-field px-6 text-[16px] font-semibold transition-colors hover:bg-surface"
+                >
+                  Ver todos os tamanhos
+                </button>
+              )}
+            </div>
           ) : (
             <ul className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
               {visible.map((product) => (
@@ -202,7 +231,15 @@ export const Storefront = () => {
         {...productBackdropClose}
         className="sheet fixed inset-x-0 top-auto bottom-0 m-0 mx-auto max-h-[92dvh] w-full max-w-none overflow-hidden rounded-t-3xl bg-page p-0 text-ink backdrop:bg-black/45 sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[88dvh] sm:max-w-3xl sm:rounded-3xl"
       >
-        {selected && <ProductSheet key={selected.id} product={selected} onClose={closeProduct} onOpenBag={openBag} />}
+        {selected && (
+          <ProductSheet
+            key={selected.id}
+            product={selected}
+            initialSize={size}
+            onClose={closeProduct}
+            onOpenBag={openBag}
+          />
+        )}
       </dialog>
 
       <BagSheet dialogRef={bagDialogRef} lines={lines} onClosed={() => releaseHistory(BAG_DIALOG)} />

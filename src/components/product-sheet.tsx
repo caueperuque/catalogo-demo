@@ -9,6 +9,8 @@ import { ProductMedia } from "./product-media";
 
 type ProductSheetProps = {
   product: Product;
+  /** Tamanho filtrado na vitrine: já vem escolhido se a peça tiver. */
+  initialSize?: string;
   onClose: () => void;
   onOpenBag: () => void;
 };
@@ -17,11 +19,13 @@ const optionClass =
   "flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border border-field px-4 text-[15px] font-medium transition-colors has-checked:border-ink has-checked:bg-ink has-checked:text-page has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent";
 
 /** Conteúdo do painel da peça. Recebe `key` pelo id, então cada peça começa com a seleção limpa. */
-export const ProductSheet = ({ product, onClose, onOpenBag }: ProductSheetProps) => {
+export const ProductSheet = ({ product, initialSize = "", onClose, onOpenBag }: ProductSheetProps) => {
   const formId = useId();
   const [color, setColor] = useState(product.colors[0]?.name ?? "");
   // Tamanho único já vem escolhido; nos demais o cliente precisa decidir.
-  const [size, setSize] = useState(product.sizes.length === 1 ? product.sizes[0] : "");
+  const [size, setSize] = useState(
+    product.sizes.length === 1 ? product.sizes[0] : product.sizes.includes(initialSize) ? initialSize : "",
+  );
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
 

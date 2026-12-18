@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { store, type Product } from "@/data/store";
 import { removeProduct, resetCatalog, setSoldOut, useProducts } from "@/lib/catalog-store";
+import { resetOptions } from "@/lib/options-store";
 import { formatPrice, normalize, pluralize } from "@/lib/format";
 import { ProductMedia } from "../product-media";
 import { ThemeToggle } from "../theme-toggle";
@@ -236,6 +237,7 @@ export const Painel = () => {
                 type="button"
                 onClick={() => {
                   resetCatalog();
+                  resetOptions();
                   setConfirmingReset(false);
                   showNotice("Catálogo de exemplo restaurado.");
                 }}
