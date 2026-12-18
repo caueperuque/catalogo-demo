@@ -36,13 +36,14 @@ const askPassword = async () => {
 
 try {
   if (process.argv.includes("--senha")) {
-    const slug = await ask("Endereço da loja (o que vem depois da barra)");
+    const slug = await ask("Link da loja (a palavra que vem depois da barra)");
     console.log(`update lojas set senha_hash = ${quote(hash(await askPassword()))}, tentativas = 0, bloqueada_ate = null where slug = ${quote(slug)};`);
   } else {
     const nome = await ask("Nome da loja");
     if (!nome) throw new Error("Informe o nome da loja.");
-    const slug = slugify(await ask("Endereço (o que vem depois da barra)", slugify(nome)));
-    if (!slug || RESERVADOS.includes(slug)) throw new Error("Esse endereço não pode ser usado.");
+    const slug = slugify(await ask("Link da loja: a palavra que vem depois da barra, não o endereço da rua", slugify(nome)));
+    if (!slug || RESERVADOS.includes(slug)) throw new Error("Esse link não pode ser usado.");
+    if (slug.length > 30) throw new Error("Link longo demais: use até 30 letras, como o nome da loja.");
     const whatsapp = (await ask("WhatsApp com DDD, só números")).replace(/\D/g, "");
     if (whatsapp.length < 10 || whatsapp.length > 11) throw new Error("WhatsApp deve ter DDD e número (10 ou 11 dígitos).");
     const ramo = await ask("Ramo", "Moda feminina");
