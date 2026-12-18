@@ -10,6 +10,7 @@ type ShopRow = {
   titulo: string;
   subtitulo: string;
   cidade: string;
+  endereco: string;
   whatsapp: string;
   instagram: string | null;
   categorias: Store["categories"];
@@ -53,7 +54,7 @@ export const getShop = async (slug: string): Promise<Shop | null> => {
   if (!SLUG.test(slug)) return null;
 
   const [shop] = await query<ShopRow>(
-    `select slug, nome, ramo, titulo, subtitulo, cidade, whatsapp, instagram, categorias, tamanhos, cores
+    `select slug, nome, ramo, titulo, subtitulo, cidade, endereco, whatsapp, instagram, categorias, tamanhos, cores
        from lojas where slug = $1`,
     [slug],
   );
@@ -72,6 +73,7 @@ export const getShop = async (slug: string): Promise<Shop | null> => {
       headline: shop.titulo,
       tagline: shop.subtitulo,
       city: shop.cidade,
+      address: shop.endereco || undefined,
       whatsapp: shop.whatsapp,
       instagram: shop.instagram ?? undefined,
       brand: NEUTRAL_BRAND,

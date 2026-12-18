@@ -32,4 +32,7 @@ create table if not exists pecas (
   criada_em timestamptz not null default now()
 );
 
+-- Endereço da loja física (rua, número e bairro); vazio para quem vende só pela internet.
+alter table lojas add column if not exists endereco text not null default '';
+
 create index if not exists pecas_loja_idx on pecas (loja, criada_em desc);

@@ -34,6 +34,8 @@ export type Store = {
   headline: string;
   tagline: string;
   city: string;
+  /** Rua, número e bairro da loja física, quando ela atende no local. */
+  address?: string;
   /** Só dígitos, com DDI: é para onde a consulta é enviada. */
   whatsapp: string;
   instagram?: string;

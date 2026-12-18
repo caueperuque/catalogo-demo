@@ -7,6 +7,7 @@ const linkClass = "inline-block py-3 font-medium text-ink underline underline-of
 
 export const SiteFooter = () => {
   const { store, base, demo } = useShop();
+  const place = [store.address, store.city].filter(Boolean).join(", ");
 
   return (
     <footer className="border-t border-line">
@@ -29,10 +30,25 @@ export const SiteFooter = () => {
           </>
         ) : (
           <>
-            <p>
-              {store.name}
-              {store.city ? ` · ${store.city}` : ""}. As consultas deste catálogo vão direto para o WhatsApp da loja.
-            </p>
+            {store.address ? (
+              <p>
+                {store.name} atende também na loja:{" "}
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${store.name}, ${place}`)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={linkClass}
+                >
+                  {place}
+                </a>
+                . As consultas deste catálogo vão direto para o WhatsApp da loja.
+              </p>
+            ) : (
+              <p>
+                {store.name}
+                {store.city ? ` · ${store.city}` : ""}. As consultas deste catálogo vão direto para o WhatsApp da loja.
+              </p>
+            )}
             <p className="mt-1">
               Catálogo feito pela{" "}
               <a href="https://caue-peruque.vercel.app" target="_blank" rel="noreferrer" className={linkClass}>

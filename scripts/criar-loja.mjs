@@ -48,6 +48,7 @@ try {
     if (whatsapp.length < 10 || whatsapp.length > 11) throw new Error("WhatsApp deve ter DDD e número (10 ou 11 dígitos).");
     const ramo = await ask("Ramo", "Moda feminina");
     const cidade = await ask("Cidade", "Presidente Prudente, SP");
+    const endereco = await ask("Endereço da loja física: rua, número e bairro (opcional)");
     const titulo = await ask("Frase da capa", "Novidades toda semana.");
     const subtitulo = await ask("Texto abaixo da frase", "Escolha a peça, o tamanho e a cor. A gente confirma a disponibilidade pelo WhatsApp.");
     const instagram = (await ask("Instagram (opcional, sem @)")).replace(/^@/, "");
@@ -56,8 +57,8 @@ try {
     const senha = await askPassword();
 
     console.log(
-      `insert into lojas (slug, nome, ramo, titulo, subtitulo, cidade, whatsapp, instagram, categorias, tamanhos, senha_hash) values (\n  ` +
-        [slug, nome, ramo, titulo, subtitulo, cidade, `55${whatsapp}`].map(quote).join(", ") +
+      `insert into lojas (slug, nome, ramo, titulo, subtitulo, cidade, endereco, whatsapp, instagram, categorias, tamanhos, senha_hash) values (\n  ` +
+        [slug, nome, ramo, titulo, subtitulo, cidade, endereco, `55${whatsapp}`].map(quote).join(", ") +
         `, ${instagram ? quote(instagram) : "null"},\n  ${quote(JSON.stringify(categorias))}::jsonb, ${quote(JSON.stringify(TAMANHOS))}::jsonb,\n  ${quote(hash(senha))}\n);`,
     );
     console.error(`\nCole o SQL acima no SQL Editor do Neon. A loja abre em /${slug} e o painel em /${slug}/painel.`);
