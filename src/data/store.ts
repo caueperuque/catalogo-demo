@@ -10,6 +10,8 @@ export type ProductColor = { name: string; hex: string };
 
 export type Product = {
   id: string;
+  /** Número curto da peça na loja, para ela ser achada sem depender do nome. */
+  code?: number;
   name: string;
   description: string;
   /** Preço em centavos, para não somar ponto flutuante. */
@@ -84,7 +86,7 @@ const colors = {
   cru: { name: "Cru", hex: "#e6ddc8" },
 } satisfies Record<string, ProductColor>;
 
-export const seedProducts: Product[] = [
+const seedList: Product[] = [
   {
     id: "camiseta-basica",
     name: "Camiseta básica",
@@ -210,3 +212,6 @@ export const seedProducts: Product[] = [
     soldOut: true,
   },
 ];
+
+/** Peças de exemplo, numeradas na ordem em que aparecem. */
+export const seedProducts: Product[] = seedList.map((product, index) => ({ ...product, code: index + 1 }));

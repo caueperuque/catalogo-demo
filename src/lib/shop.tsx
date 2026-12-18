@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { store as demoStore, type Product, type ProductColor, type Store } from "@/data/store";
 import { removeProduct, resetCatalog, saveProduct, setSoldOut, useProducts } from "./catalog-store";
 import {
@@ -41,6 +41,19 @@ export const useShop = () => {
   const shop = useContext(ShopContext);
   if (!shop) throw new Error("useShop precisa estar dentro de um provedor de loja.");
   return shop;
+};
+
+const noop = () => () => {};
+
+/** Endereço completo da loja (com o domínio), para montar o link de cada peça. Vazio no servidor. */
+export const useShopUrl = () => {
+  const { base } = useShop();
+  const origin = useSyncExternalStore(
+    noop,
+    () => window.location.origin,
+    () => "",
+  );
+  return origin ? `${origin}${base || "/"}` : "";
 };
 
 const NO_SPACE =

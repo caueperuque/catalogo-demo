@@ -183,6 +183,7 @@ export const Painel = () => {
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 text-[17px] leading-snug font-medium">{product.name}</p>
                   <p className="mt-0.5 text-[15px] text-ink-soft">
+                    {product.code && <span className="tabular-nums">Cód. {product.code} · </span>}
                     {categoryName(product.categoryId)} ·{" "}
                     <span className="tabular-nums">{formatPrice(product.price)}</span>
                   </p>

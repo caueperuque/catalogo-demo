@@ -20,6 +20,7 @@ type ShopRow = {
 
 type ProductRow = {
   id: string;
+  codigo: number | null;
   nome: string;
   descricao: string;
   preco: number;
@@ -38,6 +39,7 @@ const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 const toProduct = (row: ProductRow): Product => ({
   id: row.id,
+  code: row.codigo ?? undefined,
   name: row.nome,
   description: row.descricao,
   price: row.preco,
@@ -61,7 +63,7 @@ export const getShop = async (slug: string): Promise<Shop | null> => {
   if (!shop) return null;
 
   const products = await query<ProductRow>(
-    `select id, nome, descricao, preco, categoria, tamanhos, cores, foto, selo, esgotada
+    `select id, codigo, nome, descricao, preco, categoria, tamanhos, cores, foto, selo, esgotada
        from pecas where loja = $1 order by criada_em desc`,
     [slug],
   );
@@ -85,15 +87,19 @@ export const getShop = async (slug: string): Promise<Shop | null> => {
   };
 };
 
-export const upsertProduct = (slug: string, product: Product) =>
-  query(
-    `insert into pecas (id, loja, nome, descricao, preco, categoria, tamanhos, cores, foto, selo, esgotada)
-     values ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, $10, $11)
+/** Grava a peça e devolve o código dela; peça nova recebe o próximo número da loja. */
+export const upsertProduct = async (slug: string, product: Product) => {
+  const [row] = await query<{ codigo: number }>(
+    `insert into pecas (id, loja, codigo, nome, descricao, preco, categoria, tamanhos, cores, foto, selo, esgotada)
+     values ($1, $2, (select coalesce(max(codigo), 0) + 1 from pecas where loja = $2),
+             $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, $10, $11)
      on conflict (id) do update set
+       codigo = coalesce(pecas.codigo, excluded.codigo),
        nome = excluded.nome, descricao = excluded.descricao, preco = excluded.preco,
        categoria = excluded.categoria, tamanhos = excluded.tamanhos, cores = excluded.cores,
        foto = excluded.foto, selo = excluded.selo, esgotada = excluded.esgotada
-     where pecas.loja = excluded.loja`,
+     where pecas.loja = excluded.loja
+     returning codigo`,
     [
       product.id,
       slug,
@@ -108,6 +114,8 @@ export const upsertProduct = (slug: string, product: Product) =>
       product.soldOut ?? false,
     ],
   );
+  return row?.codigo;
+};
 
 export const deleteProduct = (slug: string, id: string) =>
   query(`delete from pecas where loja = $1 and id = $2`, [slug, id]);

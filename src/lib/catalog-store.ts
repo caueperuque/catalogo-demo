@@ -29,7 +29,13 @@ const isProduct = (value: unknown): value is Product => {
 const load = (): Product[] => {
   try {
     const saved: unknown = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null");
-    return Array.isArray(saved) && saved.every(isProduct) ? saved : seedProducts;
+    if (!Array.isArray(saved) || !saved.every(isProduct)) return seedProducts;
+    // Catálogos salvos antes de existir o código: as peças de exemplo recebem o delas e as demais, o próximo número.
+    let last = Math.max(seedProducts.length, ...saved.map((product) => product.code ?? 0));
+    return saved.map((product) => ({
+      ...product,
+      code: product.code ?? seedProducts.find(({ id }) => id === product.id)?.code ?? ++last,
+    }));
   } catch {
     // Navegação privada ou armazenamento bloqueado: vale o catálogo de exemplo.
     return seedProducts;
@@ -67,8 +73,11 @@ const commit = (next: Product[]) => {
 
 export const saveProduct = (product: Product) => {
   const current = getSnapshot();
-  const exists = current.some(({ id }) => id === product.id);
-  return commit(exists ? current.map((item) => (item.id === product.id ? product : item)) : [product, ...current]);
+  const existing = current.find(({ id }) => id === product.id);
+  // Peça nova (ou salva antes de existir o código) recebe o próximo número da loja.
+  const code = existing?.code ?? product.code ?? Math.max(0, ...current.map((item) => item.code ?? 0)) + 1;
+  const next = { ...product, code };
+  return commit(existing ? current.map((item) => (item.id === next.id ? next : item)) : [next, ...current]);
 };
 
 export const removeProduct = (id: string) => commit(getSnapshot().filter((product) => product.id !== id));

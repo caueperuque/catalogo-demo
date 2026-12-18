@@ -99,8 +99,8 @@ export const saveProductAction = async (slug: string, input: Product): Promise<A
       tag: text(input.tag, 24) || undefined,
       soldOut: input.soldOut === true,
     };
-    await upsertProduct(slug, product);
-    return { ok: true, data: product };
+    const code = await upsertProduct(slug, product);
+    return { ok: true, data: { ...product, code } };
   } catch (error) {
     console.error("saveProduct", error);
     return { ok: false, error: FAILED };

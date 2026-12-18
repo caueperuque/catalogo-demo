@@ -16,18 +16,30 @@ export const getInquiryTotal = (lines: InquiryLine[]) => lines.reduce((sum, line
 export const getInquiryCount = (lines: InquiryLine[]) => lines.reduce((sum, line) => sum + line.quantity, 0);
 
 /** Texto da consulta como chega no WhatsApp da loja (asteriscos viram negrito lá). */
-export const buildInquiryMessage = (store: Store, lines: InquiryLine[], details: { name: string; notes: string }) => {
+/** Endereço que abre a loja já com a peça na tela; é o que a loja toca para ver a foto. */
+export const getProductUrl = (shopUrl: string, product: Product) =>
+  product.code ? `${shopUrl}?p=${product.code}` : shopUrl;
+
+export const buildInquiryMessage = (
+  store: Store,
+  lines: InquiryLine[],
+  details: { name: string; notes: string },
+  shopUrl: string,
+) => {
   const parts = [
     `*Consulta · ${store.name}*`,
     lines.length === 1
       ? "Olá! Tenho interesse nesta peça. Está disponível?"
       : "Olá! Tenho interesse nestas peças. Estão disponíveis?",
     "",
-    ...lines.map(
-      ({ product, color, size, quantity, total }) =>
-        `${quantity}x ${product.name} · ${color} · Tam. ${size} · ${formatPrice(total)}`,
-    ),
-    "",
+    // Cada peça vai com o código e o link dela: no WhatsApp, a primeira aparece com a foto.
+    ...lines.flatMap(({ product, color, size, quantity, total }) => [
+      `${quantity}x ${product.name} · ${color} · Tam. ${size} · ${formatPrice(total)}`,
+      [product.code ? `Cód. ${product.code}` : "", shopUrl ? getProductUrl(shopUrl, product) : ""]
+        .filter(Boolean)
+        .join(" · "),
+      "",
+    ]),
     `Total estimado: ${formatPrice(getInquiryTotal(lines))}`,
   ];
 

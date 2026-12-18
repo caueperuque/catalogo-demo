@@ -33,7 +33,10 @@ type SearchFieldProps = {
 const SearchField = ({ value, onChange, className }: SearchFieldProps) => (
   <label className={`relative ${className}`}>
     <span className="sr-only">Buscar peça</span>
-    <Search className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+    <Search
+      className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-ink-soft"
+      aria-hidden="true"
+    />
     <input
       type="search"
       value={value}
@@ -109,6 +112,22 @@ export const Storefront = () => {
     openWithHistory(productDialogRef.current, PRODUCT_DIALOG);
   };
 
+  // Link de uma peça (?p=14), como o que vai na consulta do WhatsApp: abre a loja já com ela na tela.
+  const openedFromLinkRef = useRef(false);
+  useEffect(() => {
+    if (openedFromLinkRef.current) return;
+    const code = Number(new URLSearchParams(window.location.search).get("p"));
+    const linked = code ? products.find((product) => product.code === code) : undefined;
+    if (!linked) return;
+
+    openedFromLinkRef.current = true;
+    const frame = requestAnimationFrame(() => {
+      setSelected(linked);
+      openWithHistory(productDialogRef.current, PRODUCT_DIALOG);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [products]);
+
   const closeProduct = () => productDialogRef.current?.close();
   const productBackdropClose = useBackdropClose(closeProduct);
 
@@ -162,7 +181,10 @@ export const Storefront = () => {
           </div>
         </div>
 
-        <section aria-labelledby="titulo-pecas" className={`mx-auto max-w-6xl px-5 pt-6 md:pt-8 ${count > 0 ? "pb-32" : "pb-16"}`}>
+        <section
+          aria-labelledby="titulo-pecas"
+          className={`mx-auto max-w-6xl px-5 pt-6 md:pt-8 ${count > 0 ? "pb-32" : "pb-16"}`}
+        >
           <h2 id="titulo-pecas" className="sr-only">
             Peças
           </h2>

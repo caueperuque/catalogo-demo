@@ -1,11 +1,12 @@
 import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { connection } from "next/server";
 
 type Row = Record<string, unknown>;
 type Run = (text: string, params: unknown[]) => Promise<Row[]>;
 
-let connection: Promise<Run> | undefined;
+let pending: Promise<Run> | undefined;
 
 /**
  * Em produção fala com o Neon por HTTP (DATABASE_URL). Sem a variável, e só fora de
@@ -31,7 +32,9 @@ const connect = async (): Promise<Run> => {
 };
 
 export const query = async <T = Row>(text: string, params: unknown[] = []) => {
-  connection ??= connect();
-  const run = await connection;
+  // Toda consulta é feita na hora do pedido, nunca na montagem antecipada da página.
+  await connection();
+  pending ??= connect();
+  const run = await pending;
   return run(text, params) as Promise<T[]>;
 };

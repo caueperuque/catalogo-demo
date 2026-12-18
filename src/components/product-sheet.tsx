@@ -33,10 +33,12 @@ export const ProductSheet = ({ product, initialSize = "", onClose, onOpenBag }: 
   const ready = !product.soldOut && size !== "" && (product.colors.length === 0 || color !== "");
 
   // Mudou a escolha depois de adicionar: o botão volta a ser "Adicionar".
-  const change = <T,>(setter: (value: T) => void) => (value: T) => {
-    setter(value);
-    setAdded(false);
-  };
+  const change =
+    <T,>(setter: (value: T) => void) =>
+    (value: T) => {
+      setter(value);
+      setAdded(false);
+    };
 
   const handleAdd = () => {
     addToBag({ productId: product.id, color: color || "Cor única", size, quantity });
@@ -67,6 +69,7 @@ export const ProductSheet = ({ product, initialSize = "", onClose, onOpenBag }: 
               {product.name}
             </h2>
             <p className="mt-1 text-xl tabular-nums">{formatPrice(product.price)}</p>
+            {product.code && <p className="mt-1 text-[13px] text-ink-soft tabular-nums">Cód. {product.code}</p>}
           </div>
           <button
             type="button"

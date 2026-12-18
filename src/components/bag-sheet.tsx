@@ -4,7 +4,7 @@ import { Minus, Plus, X } from "lucide-react";
 import { useId, useState, type RefObject } from "react";
 import { clearBag, restoreBag, setLineQuantity, type BagLine } from "@/lib/bag-store";
 import { formatPrice } from "@/lib/format";
-import { useShop } from "@/lib/shop";
+import { useShop, useShopUrl } from "@/lib/shop";
 import { buildInquiryMessage, buildWhatsAppUrl, getInquiryTotal, type InquiryLine } from "@/lib/inquiry";
 import { useBackdropClose } from "@/lib/use-backdrop-close";
 import { ProductMedia } from "./product-media";
@@ -19,11 +19,13 @@ type BagSheetProps = {
 const fieldClass =
   "mt-2 w-full rounded-xl border border-field bg-page px-4 py-3 text-[17px] placeholder:text-ink-soft focus-visible:border-accent focus-visible:outline-none";
 
-const stepClass = "flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-line/50";
+const stepClass =
+  "flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-line/50";
 
 export const BagSheet = ({ dialogRef, lines, onClosed }: BagSheetProps) => {
   const formId = useId();
   const { store } = useShop();
+  const shopUrl = useShopUrl();
   const [name, setName] = useState("");
   const [notes, setNotes] = useState("");
   // Guarda o que foi esvaziado para permitir desfazer enquanto a sacola estiver vazia.
@@ -36,7 +38,7 @@ export const BagSheet = ({ dialogRef, lines, onClosed }: BagSheetProps) => {
 
   const close = () => dialogRef.current?.close();
   const backdropClose = useBackdropClose(close);
-  const inquiryUrl = buildWhatsAppUrl(store, buildInquiryMessage(store, lines, { name, notes }));
+  const inquiryUrl = buildWhatsAppUrl(store, buildInquiryMessage(store, lines, { name, notes }, shopUrl));
 
   return (
     <dialog

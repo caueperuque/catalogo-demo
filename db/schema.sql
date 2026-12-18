@@ -35,4 +35,8 @@ create table if not exists pecas (
 -- Endereço da loja física (rua, número e bairro); vazio para quem vende só pela internet.
 alter table lojas add column if not exists endereco text not null default '';
 
+-- Número curto da peça dentro da loja (1, 2, 3...), usado na consulta e no link da peça.
+alter table pecas add column if not exists codigo integer;
+create unique index if not exists pecas_codigo_idx on pecas (loja, codigo);
+
 create index if not exists pecas_loja_idx on pecas (loja, criada_em desc);
