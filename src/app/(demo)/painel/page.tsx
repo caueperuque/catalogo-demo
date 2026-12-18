@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Painel } from "@/components/painel/painel";
 import { store } from "@/data/store";
+import { DemoShopProvider } from "@/lib/shop";
 
 export const metadata: Metadata = {
   title: `Painel · ${store.name}`,
@@ -9,5 +10,9 @@ export const metadata: Metadata = {
 };
 
 export default function PainelPage() {
-  return <Painel />;
+  return (
+    <DemoShopProvider>
+      <Painel />
+    </DemoShopProvider>
+  );
 }

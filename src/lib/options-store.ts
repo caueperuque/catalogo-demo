@@ -74,24 +74,35 @@ const commit = (next: SavedOptions) => {
   listeners.forEach((listener) => listener());
 };
 
+/** Junta tamanhos e cores novos à lista; devolve a mesma lista quando não há nada novo. */
+export const mergeOptions = (current: SavedOptions, sizes: string[], colors: ProductColor[]): SavedOptions => {
+  const next = {
+    sizes: uniqueSizes([...current.sizes, ...sizes]),
+    colors: uniqueColors([...current.colors, ...colors]),
+  };
+  return next.sizes.length === current.sizes.length && next.colors.length === current.colors.length ? current : next;
+};
+
+export const withoutSize = (current: SavedOptions, size: string): SavedOptions => ({
+  ...current,
+  sizes: current.sizes.filter((saved) => !sameText(saved, size)),
+});
+
+export const withoutColor = (current: SavedOptions, name: string): SavedOptions => ({
+  ...current,
+  colors: current.colors.filter((saved) => !sameText(saved.name, name)),
+});
+
 /** Guarda os tamanhos e as cores de uma peça recém-salva que ainda não estavam na lista. */
 export const rememberOptions = (sizes: string[], colors: ProductColor[]) => {
   const current = getSnapshot();
-  commit({
-    sizes: uniqueSizes([...current.sizes, ...sizes]),
-    colors: uniqueColors([...current.colors, ...colors]),
-  });
+  const next = mergeOptions(current, sizes, colors);
+  if (next !== current) commit(next);
 };
 
-export const forgetSize = (size: string) => {
-  const current = getSnapshot();
-  commit({ ...current, sizes: current.sizes.filter((saved) => !sameText(saved, size)) });
-};
+export const forgetSize = (size: string) => commit(withoutSize(getSnapshot(), size));
 
-export const forgetColor = (name: string) => {
-  const current = getSnapshot();
-  commit({ ...current, colors: current.colors.filter((saved) => !sameText(saved.name, name)) });
-};
+export const forgetColor = (name: string) => commit(withoutColor(getSnapshot(), name));
 
 export const resetOptions = () => {
   try {

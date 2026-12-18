@@ -1,20 +1,13 @@
 "use client";
 
 import { ImagePlus, Plus, Trash2, X } from "lucide-react";
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
-import { store, type Product } from "@/data/store";
-import { saveProduct } from "@/lib/catalog-store";
+import type { Product } from "@/data/store";
+import { useShop } from "@/lib/shop";
 import { formatPriceInput, parsePrice } from "@/lib/format";
 import { resizeImage } from "@/lib/image";
-import {
-  forgetColor,
-  forgetSize,
-  isSameOption,
-  rememberOptions,
-  sortSizes,
-  useSavedOptions,
-} from "@/lib/options-store";
+import { isSameOption, sortSizes } from "@/lib/options-store";
 import { ProductMedia } from "../product-media";
 import { Select } from "../ui/select";
 
@@ -38,13 +31,13 @@ type FormValues = {
   colors: { name: string; hex: string }[];
 };
 
-const categoryOptions = store.categories.map(({ id, name }) => ({ value: id, label: name }));
-
 const fieldClass =
   "mt-2 w-full rounded-xl border border-field bg-page px-4 py-3 text-[16px] placeholder:text-ink-soft focus-visible:border-accent focus-visible:outline-none aria-invalid:border-red-500";
 const errorClass = "mt-1.5 text-[13px] font-medium text-red-600 dark:text-red-400";
 
 export const ProductForm = ({ product, onSaved, onCancel, onDirtyChange }: ProductFormProps) => {
+  const { store, options: saved, saveProduct, rememberOptions, forgetSize, forgetColor } = useShop();
+  const categoryOptions = useMemo(() => store.categories.map(({ id, name }) => ({ value: id, label: name })), [store]);
   const [image, setImage] = useState(product?.image);
   const [imageError, setImageError] = useState("");
   const [saveError, setSaveError] = useState("");
@@ -71,7 +64,6 @@ export const ProductForm = ({ product, onSaved, onCancel, onDirtyChange }: Produ
   const formColors = useWatch({ control, name: "colors" });
   const previewColor = formColors[0]?.hex;
 
-  const saved = useSavedOptions();
   // Tamanhos criados neste cadastro: entram na lista salva da loja quando a peça é gravada.
   const [addedSizes, setAddedSizes] = useState<string[]>([]);
   const [newSize, setNewSize] = useState("");
@@ -136,14 +128,14 @@ export const ProductForm = ({ product, onSaved, onCancel, onDirtyChange }: Produ
     }
   };
 
-  const onSubmit = (values: FormValues) => {
+  const onSubmit = async (values: FormValues) => {
     const sizes = sortSizes(
       sizeChoices.filter((size) => values.sizes.includes(size)),
       saved.sizes,
     );
     const colors = values.colors.map(({ name, hex }) => ({ name: name.trim(), hex }));
 
-    const stored = saveProduct({
+    const stored = await saveProduct({
       id: product?.id ?? crypto.randomUUID(),
       name: values.name.trim(),
       description: values.description.trim(),
@@ -158,10 +150,11 @@ export const ProductForm = ({ product, onSaved, onCancel, onDirtyChange }: Produ
       soldOut: product?.soldOut,
     });
 
-    if (!stored) {
-      setSaveError("Não deu para salvar: o navegador ficou sem espaço para fotos nesta demonstração. Remova a foto de alguma peça e tente de novo.");
+    if (!stored.ok) {
+      setSaveError(stored.error);
       return;
     }
+    setSaveError("");
     // Tamanhos e cores novos ficam guardados para os próximos cadastros.
     rememberOptions(sizes, colors);
     onSaved(product ? "Alterações salvas." : "Peça cadastrada.");
@@ -437,7 +430,7 @@ export const ProductForm = ({ product, onSaved, onCancel, onDirtyChange }: Produ
           disabled={isSubmitting}
           className="h-12 flex-[2] cursor-pointer rounded-full bg-accent px-7 sm:flex-none text-[16px] font-semibold text-accent-ink transition-opacity hover:opacity-90 disabled:opacity-60"
         >
-          {product ? "Salvar alterações" : "Cadastrar peça"}
+          {isSubmitting ? "Salvando…" : product ? "Salvar alterações" : "Cadastrar peça"}
         </button>
       </div>
     </form>

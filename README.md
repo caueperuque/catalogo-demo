@@ -50,3 +50,39 @@ src/
 ## Stack
 
 Next.js (App Router), React, TypeScript, Tailwind CSS, React Hook Form e next-themes.
+
+## Lojas de verdade (multi-loja)
+
+Além da loja de exemplo (`/` e `/painel`, que salvam só no navegador), o mesmo projeto atende lojas reais:
+
+- `/{loja}`: catálogo da loja, lido do banco.
+- `/{loja}/painel`: painel com login por senha.
+- `/{loja}/entrar`: tela de login.
+
+### Variáveis de ambiente (Vercel, produção)
+
+| Variável | O que é |
+|---|---|
+| `DATABASE_URL` | URL de conexão do projeto `catalogo` no Neon (a versão "pooled") |
+| `SESSION_SECRET` | Texto aleatório de 64 caracteres: `openssl rand -hex 32` |
+| `R2_ACCOUNT_ID` | ID da conta da Cloudflare |
+| `R2_ACCESS_KEY_ID` e `R2_SECRET_ACCESS_KEY` | Token de API do R2 com permissão de leitura e escrita só no bucket `catalogo-fotos` |
+| `R2_BUCKET` | `catalogo-fotos` |
+| `R2_PUBLIC_URL` | `https://fotos.bmsoftwares.com.br` |
+
+### Banco
+
+O esquema está em `db/schema.sql` (pode rodar mais de uma vez).
+
+### Criar uma loja ou trocar a senha
+
+```bash
+node scripts/criar-loja.mjs           # pergunta os dados e imprime o SQL da loja
+node scripts/criar-loja.mjs --senha   # imprime o SQL que troca a senha
+```
+
+Cole o SQL no SQL Editor do Neon. Só o hash da senha vai para o banco.
+
+### Desenvolvimento sem contas
+
+Sem `DATABASE_URL`, o `npm run dev` usa um Postgres embutido na pasta `.pglite`, e as fotos ficam no próprio banco.

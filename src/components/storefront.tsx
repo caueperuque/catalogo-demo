@@ -2,12 +2,12 @@
 
 import { Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { store, type Product } from "@/data/store";
+import type { Product } from "@/data/store";
 import { useBag } from "@/lib/bag-store";
-import { useProducts } from "@/lib/catalog-store";
 import { openWithHistory, releaseHistory } from "@/lib/dialog-history";
 import { formatPrice, normalize, pluralize } from "@/lib/format";
-import { sortSizes, useSavedOptions } from "@/lib/options-store";
+import { sortSizes } from "@/lib/options-store";
+import { useShop } from "@/lib/shop";
 import { buildWhatsAppUrl, getInquiryCount, getInquiryLines, getInquiryTotal } from "@/lib/inquiry";
 import { useBackdropClose } from "@/lib/use-backdrop-close";
 import { BagSheet } from "./bag-sheet";
@@ -57,12 +57,11 @@ const SearchField = ({ value, onChange, className }: SearchFieldProps) => (
 );
 
 export const Storefront = () => {
-  const products = useProducts();
+  const { store, products, options: savedOptions } = useShop();
   const bag = useBag();
   const [categoryId, setCategoryId] = useState(ALL);
   const [query, setQuery] = useState("");
   const [size, setSize] = useState("");
-  const savedOptions = useSavedOptions();
   const [selected, setSelected] = useState<Product | null>(null);
   const productDialogRef = useRef<HTMLDialogElement>(null);
   const bagDialogRef = useRef<HTMLDialogElement>(null);
@@ -75,7 +74,7 @@ export const Storefront = () => {
   // Só mostra na barra as categorias que têm peça cadastrada.
   const categories = useMemo(
     () => store.categories.filter(({ id }) => products.some((product) => product.categoryId === id)),
-    [products],
+    [store, products],
   );
 
   // Tamanhos que existem na categoria aberta, na ordem em que a loja os cadastrou.
@@ -176,7 +175,7 @@ export const Storefront = () => {
               <p className="text-[17px] font-medium">Ainda não há peças por aqui.</p>
               <p className="mt-1 text-[15px] text-ink-soft">Fale com a loja para saber das novidades.</p>
               <a
-                href={buildWhatsAppUrl(`Olá! Vi o catálogo da ${store.name} e queria saber das novidades.`)}
+                href={buildWhatsAppUrl(store, `Olá! Vi o catálogo da ${store.name} e queria saber das novidades.`)}
                 target="_blank"
                 rel="noreferrer"
                 className="mx-auto mt-5 inline-flex h-12 items-center rounded-full bg-accent px-6 text-[16px] font-semibold text-accent-ink transition-opacity hover:opacity-90"

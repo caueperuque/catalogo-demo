@@ -1,11 +1,10 @@
 "use client";
 
-import { ArrowUpRight, Check, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
+import { ArrowUpRight, Check, CircleAlert, LogOut, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { store, type Product } from "@/data/store";
-import { removeProduct, resetCatalog, setSoldOut, useProducts } from "@/lib/catalog-store";
-import { resetOptions } from "@/lib/options-store";
+import type { Product } from "@/data/store";
+import { useShop } from "@/lib/shop";
 import { formatPrice, normalize, pluralize } from "@/lib/format";
 import { ProductMedia } from "../product-media";
 import { ThemeToggle } from "../theme-toggle";
@@ -18,15 +17,19 @@ type FormTarget = { product?: Product; session: number };
 
 const ALL = "todas";
 const NOTICE_MS = 4000;
-const categoryOptions = [
-  { value: ALL, label: "Todas as categorias" },
-  ...store.categories.map(({ id, name }) => ({ value: id, label: name })),
-];
-
-const categoryName = (id: string) => store.categories.find((category) => category.id === id)?.name ?? "Sem categoria";
 
 export const Painel = () => {
-  const products = useProducts();
+  const { store, base, demo, products, removeProduct, setSoldOut, reset, signOut } = useShop();
+  const categoryOptions = useMemo(
+    () => [
+      { value: ALL, label: "Todas as categorias" },
+      ...store.categories.map(({ id, name }) => ({ value: id, label: name })),
+    ],
+    [store],
+  );
+  const categoryName = (id: string) => store.categories.find((category) => category.id === id)?.name ?? "Sem categoria";
+  const [failed, setFailed] = useState(false);
+  const [removingId, setRemovingId] = useState<string | null>(null);
   const [target, setTarget] = useState<FormTarget | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
@@ -42,13 +45,15 @@ export const Painel = () => {
     const term = normalize(query.trim());
     return products.filter(
       (product) =>
-        (categoryId === ALL || product.categoryId === categoryId) && (term === "" || normalize(product.name).includes(term)),
+        (categoryId === ALL || product.categoryId === categoryId) &&
+        (term === "" || normalize(product.name).includes(term)),
     );
   }, [products, query, categoryId]);
 
   /** Confirmação curta no rodapé; some sozinha e é lida por leitores de tela. */
-  const showNotice = (message: string) => {
+  const showNotice = (message: string, isError = false) => {
     window.clearTimeout(noticeTimer.current);
+    setFailed(isError);
     setNotice(message);
     noticeTimer.current = window.setTimeout(() => setNotice(""), NOTICE_MS);
   };
@@ -82,27 +87,41 @@ export const Painel = () => {
           <div className="flex items-center gap-1">
             <ThemeToggle />
             <Link
-              href="/"
+              href={base || "/"}
               className="flex h-11 items-center gap-1 rounded-full px-3 text-[15px] font-medium transition-colors hover:bg-surface"
             >
               Ver loja
               <ArrowUpRight className="size-4" aria-hidden="true" />
             </Link>
+            {signOut && (
+              <button
+                type="button"
+                onClick={signOut}
+                aria-label="Sair do painel"
+                className="flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-surface"
+              >
+                <LogOut className="size-[18px]" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-4xl px-5 pt-8 pb-28">
-        <p className="rounded-2xl bg-surface px-5 py-4 text-[15px] leading-relaxed text-ink-soft">
-          <strong className="font-semibold text-ink">Painel de demonstração.</strong> O que você cadastrar aqui aparece
-          na loja, mas fica salvo só neste navegador. Na loja de verdade, o painel tem login e as peças ficam salvas para
-          todos os clientes.
-        </p>
+        {demo && (
+          <p className="rounded-2xl bg-surface px-5 py-4 text-[15px] leading-relaxed text-ink-soft">
+            <strong className="font-semibold text-ink">Painel de demonstração.</strong> O que você cadastrar aqui
+            aparece na loja, mas fica salvo só neste navegador. Na loja de verdade, o painel tem login e as peças ficam
+            salvas para todos os clientes.
+          </p>
+        )}
 
         <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="display text-[32px] sm:text-[40px]">Peças</h1>
-            <p className="mt-1 text-[15px] text-ink-soft">{pluralize(products.length, "peça cadastrada", "peças cadastradas")}</p>
+            <p className="mt-1 text-[15px] text-ink-soft">
+              {pluralize(products.length, "peça cadastrada", "peças cadastradas")}
+            </p>
           </div>
           <button
             type="button"
@@ -164,16 +183,23 @@ export const Painel = () => {
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 text-[17px] leading-snug font-medium">{product.name}</p>
                   <p className="mt-0.5 text-[15px] text-ink-soft">
-                    {categoryName(product.categoryId)} · <span className="tabular-nums">{formatPrice(product.price)}</span>
+                    {categoryName(product.categoryId)} ·{" "}
+                    <span className="tabular-nums">{formatPrice(product.price)}</span>
                   </p>
                 </div>
 
                 <div className="flex w-full items-center justify-between gap-2 sm:w-auto">
                   <Switch
                     checked={product.soldOut ?? false}
-                    onChange={(soldOut) => {
-                      setSoldOut(product.id, soldOut);
-                      showNotice(soldOut ? `${product.name} marcada como esgotada.` : `${product.name} voltou a ficar disponível.`);
+                    onChange={async (soldOut) => {
+                      const saved = await setSoldOut(product.id, soldOut);
+                      if (!saved.ok) showNotice(saved.error, true);
+                      else
+                        showNotice(
+                          soldOut
+                            ? `${product.name} marcada como esgotada.`
+                            : `${product.name} voltou a ficar disponível.`,
+                        );
                     }}
                     label="Esgotado"
                   />
@@ -182,14 +208,18 @@ export const Painel = () => {
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
-                        onClick={() => {
-                          removeProduct(product.id);
+                        disabled={removingId === product.id}
+                        onClick={async () => {
+                          setRemovingId(product.id);
+                          const saved = await removeProduct(product.id);
+                          setRemovingId(null);
                           setConfirmingId(null);
-                          showNotice("Peça excluída.");
+                          if (saved.ok) showNotice("Peça excluída.");
+                          else showNotice(saved.error, true);
                         }}
-                        className="h-11 cursor-pointer rounded-full bg-red-600 px-4 text-[15px] font-semibold text-white transition-opacity hover:opacity-90"
+                        className="h-11 cursor-pointer rounded-full bg-red-600 px-4 text-[15px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-60"
                       >
-                        Excluir peça
+                        {removingId === product.id ? "Excluindo…" : "Excluir peça"}
                       </button>
                       <button
                         type="button"
@@ -226,53 +256,58 @@ export const Painel = () => {
         )}
 
         {/* Só existe na demonstração; fica no fim da página e pede confirmação, porque apaga tudo. */}
-        <div className="mt-10 rounded-2xl border border-line px-5 py-4">
-          <p className="text-[15px] font-medium">Voltar ao catálogo de exemplo</p>
-          <p className="mt-1 text-[15px] text-ink-soft">
-            Apaga as peças que você cadastrou ou alterou e traz de volta as 12 peças de exemplo.
-          </p>
-          {confirmingReset ? (
-            <div className="mt-3 flex flex-wrap gap-2">
+        {reset && (
+          <div className="mt-10 rounded-2xl border border-line px-5 py-4">
+            <p className="text-[15px] font-medium">Voltar ao catálogo de exemplo</p>
+            <p className="mt-1 text-[15px] text-ink-soft">
+              Apaga as peças que você cadastrou ou alterou e traz de volta as 12 peças de exemplo.
+            </p>
+            {confirmingReset ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    reset();
+                    setConfirmingReset(false);
+                    showNotice("Catálogo de exemplo restaurado.");
+                  }}
+                  className="h-11 cursor-pointer rounded-full bg-red-600 px-4 text-[15px] font-semibold text-white transition-opacity hover:opacity-90"
+                >
+                  Apagar e restaurar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingReset(false)}
+                  className="h-11 cursor-pointer rounded-full px-4 text-[15px] font-medium text-ink-soft transition-colors hover:bg-surface hover:text-ink"
+                >
+                  Cancelar
+                </button>
+              </div>
+            ) : (
               <button
                 type="button"
-                onClick={() => {
-                  resetCatalog();
-                  resetOptions();
-                  setConfirmingReset(false);
-                  showNotice("Catálogo de exemplo restaurado.");
-                }}
-                className="h-11 cursor-pointer rounded-full bg-red-600 px-4 text-[15px] font-semibold text-white transition-opacity hover:opacity-90"
+                onClick={() => setConfirmingReset(true)}
+                className="mt-3 flex h-11 cursor-pointer items-center gap-2 rounded-full border border-field px-4 text-[15px] font-medium transition-colors hover:bg-surface"
               >
-                Apagar e restaurar
+                <RotateCcw className="size-4" aria-hidden="true" />
+                Restaurar exemplo
               </button>
-              <button
-                type="button"
-                onClick={() => setConfirmingReset(false)}
-                className="h-11 cursor-pointer rounded-full px-4 text-[15px] font-medium text-ink-soft transition-colors hover:bg-surface hover:text-ink"
-              >
-                Cancelar
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setConfirmingReset(true)}
-              className="mt-3 flex h-11 cursor-pointer items-center gap-2 rounded-full border border-field px-4 text-[15px] font-medium transition-colors hover:bg-surface"
-            >
-              <RotateCcw className="size-4" aria-hidden="true" />
-              Restaurar exemplo
-            </button>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </main>
 
       <div
-        role="status"
+        role={failed ? "alert" : "status"}
         className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] transition-opacity ${notice ? "opacity-100" : "opacity-0"}`}
       >
         {notice && (
-          <p className="flex items-center gap-2 rounded-full bg-ink px-5 py-3 text-[15px] font-medium text-page shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
-            <Check className="size-[18px]" aria-hidden="true" />
+          <p className="flex items-center gap-2 rounded-3xl bg-ink px-5 py-3 text-[15px] font-medium text-page shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
+            {failed ? (
+              <CircleAlert className="size-[18px] shrink-0" aria-hidden="true" />
+            ) : (
+              <Check className="size-[18px] shrink-0" aria-hidden="true" />
+            )}
             {notice}
           </p>
         )}
@@ -312,7 +347,11 @@ export const Painel = () => {
           </header>
 
           {confirmingDiscard && (
-            <div role="alertdialog" aria-labelledby="descartar-titulo" className="border-b border-line bg-surface px-5 py-4">
+            <div
+              role="alertdialog"
+              aria-labelledby="descartar-titulo"
+              className="border-b border-line bg-surface px-5 py-4"
+            >
               <p id="descartar-titulo" className="text-[15px] font-medium">
                 Sair sem salvar? O que você preencheu será perdido.
               </p>

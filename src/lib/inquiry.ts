@@ -1,4 +1,4 @@
-import { store, type Product } from "@/data/store";
+import type { Product, Store } from "@/data/store";
 import type { BagLine } from "./bag-store";
 import { formatPrice } from "./format";
 
@@ -16,7 +16,7 @@ export const getInquiryTotal = (lines: InquiryLine[]) => lines.reduce((sum, line
 export const getInquiryCount = (lines: InquiryLine[]) => lines.reduce((sum, line) => sum + line.quantity, 0);
 
 /** Texto da consulta como chega no WhatsApp da loja (asteriscos viram negrito lá). */
-export const buildInquiryMessage = (lines: InquiryLine[], details: { name: string; notes: string }) => {
+export const buildInquiryMessage = (store: Store, lines: InquiryLine[], details: { name: string; notes: string }) => {
   const parts = [
     `*Consulta · ${store.name}*`,
     lines.length === 1
@@ -37,5 +37,5 @@ export const buildInquiryMessage = (lines: InquiryLine[], details: { name: strin
   return parts.join("\n");
 };
 
-export const buildWhatsAppUrl = (message: string) =>
+export const buildWhatsAppUrl = (store: Store, message: string) =>
   `https://wa.me/${store.whatsapp}?text=${encodeURIComponent(message)}`;
