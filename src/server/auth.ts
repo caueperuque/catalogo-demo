@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, scrypt, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { promisify } from "node:util";
 
 const scryptAsync = promisify(scrypt);
@@ -45,6 +46,8 @@ export const endSession = async (slug: string) => {
 
 /** Verdadeiro quando o navegador tem uma sessão válida do painel desta loja. */
 export const hasSession = async (slug: string) => {
+  // A validade depende da hora do pedido: nunca é calculada antes, na montagem da página.
+  await connection();
   const value = (await cookies()).get(cookieName(slug))?.value;
   if (!value) return false;
 

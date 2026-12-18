@@ -33,12 +33,16 @@ export const storePhoto = async (slug: string, productId: string, dataUrl: strin
     service: "s3",
     region: "auto",
   });
-  const response = await client.fetch(`https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${R2_BUCKET}/${key}`, {
+  const endpoint = process.env.R2_ENDPOINT ?? `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
+  const signed = await client.sign(`${endpoint}/${R2_BUCKET}/${key}`, {
     method: "PUT",
-    body: bytes,
     headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=31536000, immutable" },
   });
-  if (!response.ok) throw new Error(`O R2 recusou a foto (${response.status}).`);
+  // Os bytes vão direto no envio, e não dentro da requisição assinada: assim o tamanho segue no
+  // cabeçalho. Enviada em pedaços, sem tamanho, a foto é recusada pelo R2 (erro 411).
+  const response = await fetch(signed.url, { method: "PUT", headers: signed.headers, body: new Uint8Array(bytes) });
+  if (!response.ok)
+    throw new Error(`O R2 recusou a foto (${response.status}): ${(await response.text()).slice(0, 300)}`);
 
   return `${R2_PUBLIC_URL.replace(/\/$/, "")}/${key}`;
 };
